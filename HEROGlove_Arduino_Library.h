@@ -8,12 +8,12 @@
 
 class HEROGlove {
 public:
-    HEROGlove(int servoFlexPin, int servoExtendPin, int buttonPin); // Our constructor
+    HEROGlove(); // Our constructor
 
     // Setup functions
     void setupall(int servoFlexPin, int servoExtendPin, int buttonPin);
-    void setupservos();
-    // void setupbutton();
+    void setupservos(int servoFlexPin, int servoExtendPin);
+    void setupbutton(int buttonPin);
     void setupfilters();
     // void setuppids();
 
@@ -53,8 +53,6 @@ private:
     int setStatusLED(int status);
     
     // Member variables - Motors
-    int myservoflexPin;       // Flex servo pin to be passed in from the user
-    int myservoextendPin;     // Extend servo pin to be passed in from the user
     int maxretract;           // Retraction value to be passed in by the user (no less than 50)
     int maxextend;            // Extention value to be passed in by the user (no more than 150)
     int fingerposition;       // Finger position tracker

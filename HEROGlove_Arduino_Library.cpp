@@ -6,31 +6,26 @@
 // setup CV stuff
 
 // Constructor
-HEROGlove::HEROGlove(int servoFlexPin, int servoExtendPin, int buttonPin)
-  : myservoflexPin(servoFlexPin), myservoextendPin(servoExtendPin), maxextend(150), maxretract(50), 
+HEROGlove::HEROGlove()
+  : maxextend(150), maxretract(50), 
     fingerposition(RELAX), timeoutend(1000), timeout(false),
-    buttonPin(buttonPin),
     numfsrs(5)
 {
       
 }
 
 void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin) {
-  this->myservoflexPin = servoFlexPin;
-  this->myservoextendPin = servoExtendPin;
-  this->buttonPin = buttonPin;
-
-  this->setupservos();  // Set up servos with object
-  // this->setupbutton();  // Set up lock button with object
+  this->setupservos(servoFlexPin, servoExtendPin);  // Set up servos with object
+  //this->setupbutton(buttonPin);  // Set up lock button with object
   this->setupfilters(); // Set up FSRs and filters with object
   // this->setuppids();    // Set up PIDs with object
   IMU.begin();          // Begin IMU with object
 }
 
 // Setting up servos
-void HEROGlove::setupservos(){
-  myservoextend.attach(myservoextendPin);
-  myservoflex.attach(myservoflexPin);
+void HEROGlove::setupservos(int servoFlexPin, int servoExtendPin){
+  myservoextend.attach(servoExtendPin);
+  myservoflex.attach(servoFlexPin);
   this->movemotors(RELAX);
 }
 
