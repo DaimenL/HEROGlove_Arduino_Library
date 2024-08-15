@@ -28,6 +28,7 @@ public:
     void movemotors(int fingerposition);  
     int filterfsr(int index);
     void controlledgrip(int index);
+    double updatesetpoint(String object);
 
     // Getters (Get the values)
     int getFingerPosition();
@@ -74,9 +75,14 @@ private:
     double Kp, Ki, Kd; 
     double input, outputflex, outputextend;
     const double outputmax, outputmin;
-    double setpoint;                        //
+    double setpoint;                        
     PID myPIDFlex;
     PID myPIDExtend;
+
+    double low_setpoint = 2;  // Newtons
+    double med_setpoint = 4;  // Newtons
+    double high_setpoint = 6; // Newtons
+    double max_setpoint = 8;  // Newtons
 };
 
 #endif // HEROGlove_Arduino_Library_H

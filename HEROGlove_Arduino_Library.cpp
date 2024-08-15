@@ -1,8 +1,6 @@
 #include "HEROGlove_Arduino_Library.h"
 
-// Properly set up the cpp and header file for the PIDs
 // do the same for the button
-// do the same for the controlled grip force
 // setup CV stuff
 
 // Constructor
@@ -19,6 +17,7 @@ HEROGlove::HEROGlove()
       
 }
 
+// Setting up everything
 void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin) {
   this->setupservos(servoFlexPin, servoExtendPin);   // Set up servos with object
   //this->setupbutton(buttonPin);  // Set up lock button with object
@@ -140,11 +139,33 @@ int HEROGlove::filterfsr(int index){
 
 // Controlled gripping function
 void HEROGlove::controlledgrip(int index){
+  // Read monitor
+  // Change setpoint
+  
   input = this->filterfsr(index);
   myPIDFlex.Compute();
   myPIDExtend.Compute();
   myservoflex.write(outputflex);
   myservoextend.write(outputextend);
+}
+
+// Update setpoint function
+double HEROGlove::updatesetpoint(String object){
+  if (object == "person"){
+    setpoint =  low_setpoint;
+  }
+  else if (object == "bottle") {                // YOLO says "bottle"
+    setpoint =   med_setpoint;
+  }
+  else if (object == "phone") {                // YOLO says "phone"
+    setpoint =   high_setpoint;
+  }
+  else if (object == "mouse") {                // YOLO says "mouse"
+    setpoint =   max_setpoint;
+  }
+  else{                                       // None of the options are available
+    return 0;
+  }
 }
 
 // Setting up button
