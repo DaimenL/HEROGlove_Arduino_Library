@@ -11,11 +11,11 @@ public:
     HEROGlove(); // Our constructor
 
     // Setup functions
-    void setupall(int servoFlexPin, int servoExtendPin, int buttonPin);
+    void setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin);
     void setupservos(int servoFlexPin, int servoExtendPin);
     void setupbutton(int buttonPin);
     void setupfilters();
-    // void setuppids();
+    void setuppids(double kp, double ki, double kd, double outputmax, double outputmin);
 
     // Checking function
     bool checkmotion();
@@ -27,7 +27,7 @@ public:
     void timeoutsize(int timeoutwindow);
     void movemotors(int fingerposition);  
     int filterfsr(int index);
-    void controlledgrip();
+    void controlledgrip(int index);
 
     // Getters (Get the values)
     int getFingerPosition();
@@ -35,7 +35,7 @@ public:
     unsigned long getTimeoutEnd();
     int getFSRPins(int index);
 
-    // Variables
+    // Member variables - Status
     static const int EXTEND = 0;
     static const int FLEX = 1;
     static const int RELAX = 2;
@@ -44,20 +44,19 @@ public:
     static const int SETUP = 5;
     static const int empty3 = 6;
     static const int LOCK = 7;
-    Servo myservoflex;        // Create servo object to control flexion
-    Servo myservoextend;      // Create servo object to control extension
-
+  
 private:
     int setFingerPosition(int position);
     bool setTimeout(bool timeoutstate);
     int setStatusLED(int status);
     
     // Member variables - Motors
-    int maxretract;           // Retraction value to be passed in by the user (no less than 50)
-    int maxextend;            // Extention value to be passed in by the user (no more than 150)
-    int fingerposition;       // Finger position tracker
-    unsigned long timeoutend; // Time when inputs are accepted again
+    const int maxretract, maxextend; // Extention value to be passed in by the user (no more than 150)
+    int fingerposition;              // Finger position tracker
+    unsigned long timeoutend;        // Time when inputs are accepted again
     bool timeout;
+    Servo myservoflex;               // Create servo object to control flexion
+    Servo myservoextend;             // Create servo object to control extension
 
     // Member variables - Button (THIS NEEDS TO BE REWORKED)
     int buttonPin;
@@ -72,10 +71,12 @@ private:
     OneEuroFilter* filters[5];
 
     // Member variables - PID (THIS NEEDS TO BE REWORKED)
-    // double Kp, Ki, Kd;
-    // double input, outputflex, outputextend;
-    // const double outputmin, outputmax;
-    // double setpoint;                                             // Only this value should change
+    double Kp, Ki, Kd; 
+    double input, outputflex, outputextend;
+    const double outputmax, outputmin;
+    double setpoint;                        //
+    PID myPIDFlex;
+    PID myPIDExtend;
 };
 
 #endif // HEROGlove_Arduino_Library_H

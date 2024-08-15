@@ -9,17 +9,22 @@
 HEROGlove::HEROGlove()
   : maxextend(150), maxretract(50), 
     fingerposition(RELAX), timeoutend(1000), timeout(false),
-    numfsrs(5)
+    numfsrs(5),
+
+    input(0), outputflex(0), outputextend(0), setpoint(0),
+    Kp(2), Ki(5), Kd(1), outputmax(150), outputmin(50),
+    myPIDFlex(&input, &outputflex, &setpoint, Kp, Ki, Kd, DIRECT),
+    myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE)
 {
       
 }
 
-void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin) {
-  this->setupservos(servoFlexPin, servoExtendPin);  // Set up servos with object
+void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin) {
+  this->setupservos(servoFlexPin, servoExtendPin);   // Set up servos with object
   //this->setupbutton(buttonPin);  // Set up lock button with object
-  this->setupfilters(); // Set up FSRs and filters with object
-  // this->setuppids();    // Set up PIDs with object
-  IMU.begin();          // Begin IMU with object
+  this->setupfilters();                              // Set up FSRs and filters with object
+  this->setuppids(kp, ki, kd, outputmax, outputmin); // Set up PIDs with object
+  IMU.begin();                                       // Begin IMU with object
 }
 
 // Setting up servos
@@ -119,6 +124,26 @@ int HEROGlove::filterfsr(int index){
   float elapsed_time = 1E-6 * (micros() - start_time); // in seconds
   float filtered_FSR_Val = filter->filter(float(analogRead(pin)), elapsed_time);
   return filtered_FSR_Val;
+}
+
+
+// Setting up PIDs
+void HEROGlove::setuppids(double kp, double ki, double kd, double outputmax, double outputmin){
+  myPIDFlex.SetMode(AUTOMATIC);
+  myPIDFlex.SetOutputLimits(outputmin, outputmax);
+  myPIDFlex.SetTunings(kp, ki, kd);
+
+  myPIDExtend.SetMode(AUTOMATIC);
+  myPIDExtend.SetOutputLimits(outputmin, outputmax);
+  myPIDExtend.SetTunings(kp, ki, kd);
+}
+
+void HEROGlove::controlledgrip(int index){
+  input = this->filterfsr(index);
+  myPIDFlex.Compute();
+  myPIDExtend.Compute();
+  myservoflex.write(outputflex);
+  myservoextend.write(outputextend);
 }
 
 // Setters
