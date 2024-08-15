@@ -27,6 +27,12 @@ void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, do
   IMU.begin();                                       // Begin IMU with object
 }
 
+// Setting up button
+// void HEROGlove::setupbutton(){
+//   pinMode(this->buttonPin, INPUT_PULLUP);
+//   attachInterrupt(digitalPinToInterrupt(this->buttonPin), glove_callback, CHANGE);
+// }
+
 // Setting up servos
 void HEROGlove::setupservos(int servoFlexPin, int servoExtendPin){
   myservoextend.attach(servoExtendPin);
@@ -34,7 +40,73 @@ void HEROGlove::setupservos(int servoFlexPin, int servoExtendPin){
   this->movemotors(RELAX);
 }
 
-// Movement function for finger motors
+// Setting up filters
+void HEROGlove::setupfilters(){
+  this->start_time = micros();
+  const uint16_t samples = 32;
+  int FSR_pins [] = {A7, A6, A5, A3, A2}; // FSR Pins
+  double mincutoff = 0.1;                 // These two values work for the FSRs used in the Glove
+  double beta = 0.001;
+  static OneEuroFilter f1;
+  for (int i =0; i < numfsrs; i++){
+    this->FSR_pins[i] = FSR_pins[i]; // Assign FSR pins to class variable
+    this->filters[i] = new OneEuroFilter(DEFAULT_FREQUENCY, mincutoff, beta);
+  }
+}
+
+// Setting up PIDs
+void HEROGlove::setuppids(double kp, double ki, double kd, double outputmax, double outputmin){
+  myPIDFlex.SetMode(AUTOMATIC);
+  myPIDFlex.SetOutputLimits(outputmin, outputmax);
+  myPIDFlex.SetTunings(kp, ki, kd);
+
+  myPIDExtend.SetMode(AUTOMATIC);
+  myPIDExtend.SetOutputLimits(outputmin, outputmax);
+  myPIDExtend.SetTunings(kp, ki, kd);
+}
+
+// Checking for motion
+bool HEROGlove::checkmotion(){
+  if (this->checktimeout() == false){
+    float x, y, z;
+    IMU.readAcceleration(x, y, z); // Read acceleration
+    if(z > 2 || z < -2){           // If tap occurs, mark as true
+      return true;                                   
+    }
+    else{
+      return false;
+    }
+  }
+  else{
+    return false;
+  } 
+}
+
+// Checking for timeout
+bool HEROGlove::checktimeout(){
+  if (millis() > this->getTimeoutEnd()){
+    return false;
+  }
+  else{
+    return true;
+  }
+}
+
+// Checking if button was pressed
+// bool HEROGlove::checkbutton(){
+//   if (millis() > debounceend) {
+//     this->lock = digitalRead(buttonPin) == HIGH;
+//   }
+//   this->debounceend = millis() + this->debouncewindow;
+// }
+
+// Input timeout function
+void HEROGlove::timeoutsize(int timeoutwindow){
+  this->setTimeout(true);                      // Set timeout flag
+  this->timeoutend = millis() + timeoutwindow; // Set end of input timeout
+}
+
+// Finger movement function
 void HEROGlove::movemotors(int fingerposition){
   if (fingerposition == EXTEND){
     myservoflex.write(maxretract);              // Extend fingers
@@ -54,67 +126,7 @@ void HEROGlove::movemotors(int fingerposition){
   this->setStatusLED(fingerposition);      // Set status LED based on fingerposition variable
 }
 
-// Motion detection function
-bool HEROGlove::checkmotion(){
-  if (this->checktimeout() == false){
-    float x, y, z;
-    IMU.readAcceleration(x, y, z); // Read acceleration
-    if(z > 2 || z < -2){           // If tap occurs, mark as true
-      return true;                                   
-    }
-    else{
-      return false;
-    }
-  }
-  else{
-    return false;
-  } 
-}
-
-// Input timeout function
-void HEROGlove::timeoutsize(int timeoutwindow){
-  this->setTimeout(true);                      // Set timeout flag
-  this->timeoutend = millis() + timeoutwindow; // Set end of input timeout
-}
-
-bool HEROGlove::checktimeout(){
-  if (millis() > this->getTimeoutEnd()){
-    return false;
-  }
-  else{
-    return true;
-  }
-}
-
-// Setting up button
-// void HEROGlove::setupbutton(){
-//   pinMode(this->buttonPin, INPUT_PULLUP);
-//   attachInterrupt(digitalPinToInterrupt(this->buttonPin), glove_callback, CHANGE);
-// }
-
-// Checking if button was pressed
-// bool HEROGlove::checkbutton(){
-//   if (millis() > debounceend) {
-//     this->lock = digitalRead(buttonPin) == HIGH;
-//   }
-//   this->debounceend = millis() + this->debouncewindow;
-// }
-
-// Setting up filters
-void HEROGlove::setupfilters(){
-  this->start_time = micros();
-  const uint16_t samples = 32;
-  int FSR_pins [] = {A7, A6, A5, A3, A2}; // FSR Pins
-  double mincutoff = 0.1;                 // These two values work for the FSRs used in the Glove
-  double beta = 0.001;
-  static OneEuroFilter f1;
-  for (int i =0; i < numfsrs; i++){
-    this->FSR_pins[i] = FSR_pins[i]; // Assign FSR pins to class variable
-    this->filters[i] = new OneEuroFilter(DEFAULT_FREQUENCY, mincutoff, beta);
-  }
-}
-
-// Filter FSR Reading
+// Filter FSR reading function
 int HEROGlove::filterfsr(int index){
   if (index < 0 || index >= numfsrs) {
         return -1; // Return error if index is out of bounds
@@ -126,18 +138,7 @@ int HEROGlove::filterfsr(int index){
   return filtered_FSR_Val;
 }
 
-
-// Setting up PIDs
-void HEROGlove::setuppids(double kp, double ki, double kd, double outputmax, double outputmin){
-  myPIDFlex.SetMode(AUTOMATIC);
-  myPIDFlex.SetOutputLimits(outputmin, outputmax);
-  myPIDFlex.SetTunings(kp, ki, kd);
-
-  myPIDExtend.SetMode(AUTOMATIC);
-  myPIDExtend.SetOutputLimits(outputmin, outputmax);
-  myPIDExtend.SetTunings(kp, ki, kd);
-}
-
+// Controlled gripping function
 void HEROGlove::controlledgrip(int index){
   input = this->filterfsr(index);
   myPIDFlex.Compute();
@@ -145,6 +146,12 @@ void HEROGlove::controlledgrip(int index){
   myservoflex.write(outputflex);
   myservoextend.write(outputextend);
 }
+
+// Setting up button
+// void HEROGlove::setupbutton(){
+//   pinMode(this->buttonPin, INPUT_PULLUP);
+//   attachInterrupt(digitalPinToInterrupt(this->buttonPin), glove_callback, CHANGE);
+// }
 
 // Setters
 int HEROGlove::setFingerPosition(int position){
