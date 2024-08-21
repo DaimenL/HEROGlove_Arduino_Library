@@ -26,7 +26,7 @@ public:
     // Misc Function
     void timeoutsize(int timeoutwindow);
     void movemotors(int fingerposition);  
-    int filterfsr(int index);
+    double filterfsr(int index);
     void controlledgrip(int index);
     double updatesetpoint(String object);
 
@@ -79,10 +79,10 @@ private:
     PID myPIDFlex;
     PID myPIDExtend;
 
-    double low_setpoint = 2;  // Newtons
-    double med_setpoint = 4;  // Newtons
-    double high_setpoint = 6; // Newtons
-    double max_setpoint = 8;  // Newtons
+    // double low_setpoint = 2.25;  // Newtons
+    // double med_setpoint = 2.5;  // Newtons
+    // double high_setpoint = 2.75; // Newtons
+    // double max_setpoint = 3.00;  // Newtons
 };
 
 #endif // HEROGlove_Arduino_Library_H

@@ -1,6 +1,7 @@
 #include "HEROGlove_Arduino_Library.h"
 
-// do the same for the button
+// Add button functionality to  library
+// Add something rigid behind FSR
 // setup CV stuff
 
 // Constructor
@@ -126,45 +127,53 @@ void HEROGlove::movemotors(int fingerposition){
 }
 
 // Filter FSR reading function
-int HEROGlove::filterfsr(int index){
+double HEROGlove::filterfsr(int index){
   if (index < 0 || index >= numfsrs) {
         return -1; // Return error if index is out of bounds
   }
   int pin = this->FSR_pins[index];              // Get the corresponding FSR pin
   OneEuroFilter* filter = this->filters[index]; // Get the corresponding filter
   float elapsed_time = 1E-6 * (micros() - start_time); // in seconds
-  float filtered_FSR_Val = filter->filter(float(analogRead(pin)), elapsed_time);
+  float filtered_FSR_Val = filter->filter(float (analogRead(pin)), elapsed_time);
   return filtered_FSR_Val;
 }
 
 // Controlled gripping function
 void HEROGlove::controlledgrip(int index){
-  // Read monitor
-  // Change setpoint
-  
   input = this->filterfsr(index);
+  // Serial.println(input);
   myPIDFlex.Compute();
   myPIDExtend.Compute();
-  myservoflex.write(outputflex);
-  myservoextend.write(outputextend);
+
+  // Check to see what directions PIDs need to be set to
+  if (input < setpoint){ 
+    // Serial.println("Below");
+    myservoflex.write(outputflex);
+    myservoextend.write(outputextend);
+  }
+  else if (input > setpoint){
+    // Serial.println("Above");
+    myservoflex.write(200 - outputflex);
+    myservoextend.write(200 - outputextend);
+  }
 }
 
 // Update setpoint function
 double HEROGlove::updatesetpoint(String object){
-  if (object == "person"){
-    setpoint =  low_setpoint;
+  if (object == "bottle"){
+    setpoint =  0.2;
   }
-  else if (object == "bottle") {                // YOLO says "bottle"
-    setpoint =   med_setpoint;
+  else if (object == "person") {                // YOLO says "bottle"
+    setpoint =   0.25;
   }
   else if (object == "phone") {                // YOLO says "phone"
-    setpoint =   high_setpoint;
+    setpoint =   0.3;
   }
   else if (object == "mouse") {                // YOLO says "mouse"
-    setpoint =   max_setpoint;
+    setpoint =   0.35;
   }
   else{                                       // None of the options are available
-    return 0;
+     setpoint = 0;
   }
 }
 
