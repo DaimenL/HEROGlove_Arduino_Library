@@ -42,7 +42,7 @@ public:
     static const int RELAX = 2;
     static const int CONTROL = 3;
     static const int empty1 = 4;
-    static const int SETUP = 5;
+    static const int empty2 = 5;
     static const int empty3 = 6;
     static const int LOCK = 7;
   

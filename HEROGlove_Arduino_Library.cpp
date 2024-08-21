@@ -11,9 +11,10 @@ HEROGlove::HEROGlove()
     numfsrs(5),
 
     input(0), outputflex(0), outputextend(0), setpoint(0),
-    Kp(2), Ki(5), Kd(1), outputmax(150), outputmin(50),
+    Kp(60), Ki(40), Kd(20), outputmax(150), outputmin(50),
     myPIDFlex(&input, &outputflex, &setpoint, Kp, Ki, Kd, DIRECT),
-    myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE)
+    myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE),
+    integralFlex(0), integralExtend(0)
 {
       
 }
@@ -141,20 +142,27 @@ double HEROGlove::filterfsr(int index){
 // Controlled gripping function
 void HEROGlove::controlledgrip(int index){
   input = this->filterfsr(index);
+
+    integralFlex += Ki * (setpoint - input);
+    integralExtend += Ki * (setpoint - input);
   // Serial.println(input);
   myPIDFlex.Compute();
   myPIDExtend.Compute();
 
   // Check to see what directions PIDs need to be set to
   if (input < setpoint){ 
-    // Serial.println("Below");
+    Serial.println("Below");
     myservoflex.write(outputflex);
     myservoextend.write(outputextend);
+    Serial.println(outputflex);
+    Serial.println(outputextend);
   }
   else if (input > setpoint){
-    // Serial.println("Above");
-    myservoflex.write(200 - outputflex);
-    myservoextend.write(200 - outputextend);
+    Serial.println("Above");
+    myservoflex.write(outputflex);
+    myservoextend.write(outputextend);
+    Serial.println(outputflex);
+    Serial.println(outputextend);
   }
 }
 
@@ -207,7 +215,7 @@ int HEROGlove::setStatusLED(int status){
     {HIGH, LOW, HIGH},  // Green for RELAX
     {HIGH, HIGH, LOW},  // Blue for CONTROL
     {LOW, HIGH, LOW},   // Magenta for ??
-    {HIGH, LOW, LOW},   // Cyan for SETUP
+    {HIGH, LOW, LOW},   // Cyan for ??
     {HIGH, HIGH, HIGH}, // Off for ??
     {LOW, HIGH, HIGH},  // Red for LOCK
   };
