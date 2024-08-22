@@ -13,8 +13,7 @@ HEROGlove::HEROGlove()
     input(0), outputflex(0), outputextend(0), setpoint(0),
     Kp(60), Ki(40), Kd(20), outputmax(150), outputmin(50),
     myPIDFlex(&input, &outputflex, &setpoint, Kp, Ki, Kd, DIRECT),
-    myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE),
-    integralFlex(0), integralExtend(0)
+    myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE)
 {
       
 }
@@ -142,28 +141,11 @@ double HEROGlove::filterfsr(int index){
 // Controlled gripping function
 void HEROGlove::controlledgrip(int index){
   input = this->filterfsr(index);
-
-    integralFlex += Ki * (setpoint - input);
-    integralExtend += Ki * (setpoint - input);
-  // Serial.println(input);
+  Serial.println(input);
   myPIDFlex.Compute();
   myPIDExtend.Compute();
-
-  // Check to see what directions PIDs need to be set to
-  if (input < setpoint){ 
-    Serial.println("Below");
-    myservoflex.write(outputflex);
-    myservoextend.write(outputextend);
-    Serial.println(outputflex);
-    Serial.println(outputextend);
-  }
-  else if (input > setpoint){
-    Serial.println("Above");
-    myservoflex.write(outputflex);
-    myservoextend.write(outputextend);
-    Serial.println(outputflex);
-    Serial.println(outputextend);
-  }
+  myservoflex.write(outputflex);
+  myservoextend.write(outputextend);
 }
 
 // Update setpoint function
