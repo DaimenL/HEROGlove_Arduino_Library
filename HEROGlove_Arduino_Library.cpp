@@ -6,11 +6,11 @@
 
 // Constructor
 HEROGlove::HEROGlove()
-  : maxextend(150), maxretract(50), 
+  : maxextend(2000), maxretract(1000), 
     fingerposition(RELAX), timeoutend(1000), timeout(false),
     numfsrs(5),
 
-    input(0), outputflex(0), outputextend(0), setpoint(0),
+    input(0), outputflex(0), outputextend(0), setpoint(0.2),
     Kp(60), Ki(40), Kd(20), outputmax(150), outputmin(50),
     myPIDFlex(&input, &outputflex, &setpoint, Kp, Ki, Kd, DIRECT),
     myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE)
@@ -22,16 +22,10 @@ HEROGlove::HEROGlove()
 void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin) {
   this->setupservos(servoFlexPin, servoExtendPin);   // Set up servos with object
   //this->setupbutton(buttonPin);  // Set up lock button with object
-  this->setupfilters();                              // Set up FSRs and filters with object
+  //this->setupfilters();                              // Set up FSRs and filters with object
   this->setuppids(kp, ki, kd, outputmax, outputmin); // Set up PIDs with object
   IMU.begin();                                       // Begin IMU with object
 }
-
-// Setting up button
-// void HEROGlove::setupbutton(){
-//   pinMode(this->buttonPin, INPUT_PULLUP);
-//   attachInterrupt(digitalPinToInterrupt(this->buttonPin), glove_callback, CHANGE);
-// }
 
 // Setting up servos
 void HEROGlove::setupservos(int servoFlexPin, int servoExtendPin){
@@ -92,14 +86,6 @@ bool HEROGlove::checktimeout(){
   }
 }
 
-// Checking if button was pressed
-// bool HEROGlove::checkbutton(){
-//   if (millis() > debounceend) {
-//     this->lock = digitalRead(buttonPin) == HIGH;
-//   }
-//   this->debounceend = millis() + this->debouncewindow;
-// }
-
 // Input timeout function
 void HEROGlove::timeoutsize(int timeoutwindow){
   this->setTimeout(true);                      // Set timeout flag
@@ -109,16 +95,16 @@ void HEROGlove::timeoutsize(int timeoutwindow){
 // Finger movement function
 void HEROGlove::movemotors(int fingerposition){
   if (fingerposition == EXTEND){
-    myservoflex.write(maxretract);              // Extend fingers
-    myservoextend.write(maxextend);
+    myservoflex.writeMicroseconds(maxretract);              // Extend fingers
+    myservoextend.writeMicroseconds(maxextend);
   }
   else if (fingerposition == FLEX){
-    myservoflex.write(maxextend);               // Flex fingers
-    myservoextend.write(maxretract);
+    myservoflex.writeMicroseconds(maxextend);               // Flex fingers
+    myservoextend.writeMicroseconds(maxretract);
   }
   else if (fingerposition == RELAX){
-    myservoflex.write(maxretract);              // Relax fingers
-    myservoextend.write(maxretract);
+    myservoflex.writeMicroseconds(maxretract);              // Relax fingers
+    myservoextend.writeMicroseconds(maxretract);
   }
   else if (fingerposition == CONTROL){          // Enter Control mode
   }
@@ -127,7 +113,7 @@ void HEROGlove::movemotors(int fingerposition){
 }
 
 // Filter FSR reading function
-double HEROGlove::filterfsr(int index){
+double HEROGlove::eurofilterfsr(int index){
   if (index < 0 || index >= numfsrs) {
         return -1; // Return error if index is out of bounds
   }
@@ -138,40 +124,64 @@ double HEROGlove::filterfsr(int index){
   return filtered_FSR_Val;
 }
 
+double HEROGlove::kalmanfilterfsr(int index){
+  if (index < 0 || index >= numfsrs) {
+    return -1; // Return error if index is out of bounds
+  }
+  int pin = this->FSR_pins[index]; // Get the corresponding FSR pin
+  double U = analogRead(pin);      // Read the corrresponding FSR reading
+  //double U = reading;
+  static const double R = 100;      // Noise covariance (I don't know this)
+  static const double H = 6330;      // Measurement map scalar (I don't know this)
+  static double Q = 40;            // Initial estimated covariance (I don't know this)
+  static double P = 0;             // Initial error covariance
+  static double U_hat = 0;         // Initial estimate of filtered signal
+  static double K = 0;             // Initial Kalman pain
+
+  K = P*H / (H*P*H+R); 
+  U_hat = U_hat + K*(U-H*U_hat);
+  P = (1-K*H)*P+Q;
+
+  return U_hat;
+}
+
 // Controlled gripping function
 void HEROGlove::controlledgrip(int index){
-  input = this->filterfsr(index);
-  Serial.println(input);
+  //input = this->eurofilterfsr(index);
+  input = this->kalmanfilterfsr(index);
+
+  Serial.print(input); Serial.print(",");    // Print filtered input
+  Serial.print(0); Serial.print(",");     // Print upper bound constant for scale
+  Serial.print(0.4); Serial.print(",");   // Print lower bound constant for scale
+  Serial.println(setpoint); //Serial.print(","); // Print setpoint
+
   myPIDFlex.Compute();
   myPIDExtend.Compute();
-  myservoflex.write(outputflex);
-  myservoextend.write(outputextend);
+  myservoflex.writeMicroseconds(outputflex);
+  myservoextend.writeMicroseconds(outputextend);
+
+  //Serial.print(outputflex); Serial.print(",");   // Print flex servo command
+  //Serial.print(outputextend); Serial.print(","); // Print extend servo command
 }
 
 // Update setpoint function
 double HEROGlove::updatesetpoint(String object){
   if (object == "bottle"){
-    setpoint =  0.2;
+    setpoint =  0.05;
   }
-  else if (object == "person") {                // YOLO says "bottle"
-    setpoint =   0.25;
+  else if (object == "person") {              // YOLO says "bottle"
+    setpoint =   0.1;
   }
-  else if (object == "phone") {                // YOLO says "phone"
-    setpoint =   0.3;
+  else if (object == "phone") {               // YOLO says "phone"
+    setpoint =   0.15;
   }
-  else if (object == "mouse") {                // YOLO says "mouse"
+  else if (object == "mouse") {               // YOLO says "mouse"
     setpoint =   0.35;
   }
   else{                                       // None of the options are available
      setpoint = 0;
   }
 }
-
-// Setting up button
-// void HEROGlove::setupbutton(){
-//   pinMode(this->buttonPin, INPUT_PULLUP);
-//   attachInterrupt(digitalPinToInterrupt(this->buttonPin), glove_callback, CHANGE);
-// }
 
 // Setters
 int HEROGlove::setFingerPosition(int position){

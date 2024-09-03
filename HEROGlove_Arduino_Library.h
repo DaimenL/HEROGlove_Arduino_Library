@@ -13,20 +13,19 @@ public:
     // Setup functions
     void setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin);
     void setupservos(int servoFlexPin, int servoExtendPin);
-    void setupbutton(int buttonPin);
     void setupfilters();
     void setuppids(double kp, double ki, double kd, double outputmax, double outputmin);
 
     // Checking function
     bool checkmotion();
     bool checktimeout();
-    // bool checkbutton();
     // void checkobject();
 
     // Misc Function
     void timeoutsize(int timeoutwindow);
     void movemotors(int fingerposition);  
-    double filterfsr(int index);
+    double eurofilterfsr(int index);
+    double kalmanfilterfsr(int index);
     void controlledgrip(int index);
     double updatesetpoint(String object);
 
@@ -51,8 +50,8 @@ private:
     bool setTimeout(bool timeoutstate);
     int setStatusLED(int status);
     
-    // Member variables - Motors
-    const int maxretract, maxextend; // Extention value to be passed in by the user (no more than 150)
+    // Member variables - Motors and movement
+    const int maxretract, maxextend; // Extention value to be passed in by the user
     int fingerposition;              // Finger position tracker
     unsigned long timeoutend;        // Time when inputs are accepted again
     bool timeout;
