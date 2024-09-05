@@ -10,7 +10,7 @@ HEROGlove::HEROGlove()
     fingerposition(RELAX), timeoutend(1000), timeout(false),
     numfsrs(5),
 
-    input(0), outputflex(0), outputextend(0), setpoint(0.2),
+    input(0), outputflex(0), outputextend(0), setpoint(5),
     Kp(60), Ki(40), Kd(20), outputmax(150), outputmin(50),
     myPIDFlex(&input, &outputflex, &setpoint, Kp, Ki, Kd, DIRECT),
     myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE)
@@ -22,7 +22,7 @@ HEROGlove::HEROGlove()
 void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin) {
   this->setupservos(servoFlexPin, servoExtendPin);   // Set up servos with object
   //this->setupbutton(buttonPin);  // Set up lock button with object
-  //this->setupfilters();                              // Set up FSRs and filters with object
+  this->setupfilters();                              // Set up FSRs and filters with object
   this->setuppids(kp, ki, kd, outputmax, outputmin); // Set up PIDs with object
   IMU.begin();                                       // Begin IMU with object
 }
@@ -130,9 +130,8 @@ double HEROGlove::kalmanfilterfsr(int index){
   }
   int pin = this->FSR_pins[index]; // Get the corresponding FSR pin
   double U = analogRead(pin);      // Read the corrresponding FSR reading
-  //double U = reading;
-  static const double R = 100;      // Noise covariance (I don't know this)
-  static const double H = 6330;      // Measurement map scalar (I don't know this)
+  static const double R = 0;       // Noise covariance (I don't know this)
+  static const double H = 1;       // Measurement map scalar (I don't know this)
   static double Q = 40;            // Initial estimated covariance (I don't know this)
   static double P = 0;             // Initial error covariance
   static double U_hat = 0;         // Initial estimate of filtered signal
@@ -147,39 +146,38 @@ double HEROGlove::kalmanfilterfsr(int index){
 
 // Controlled gripping function
 void HEROGlove::controlledgrip(int index){
-  //input = this->eurofilterfsr(index);
   input = this->kalmanfilterfsr(index);
 
   Serial.print(input); Serial.print(",");    // Print filtered input
-  Serial.print(0); Serial.print(",");     // Print upper bound constant for scale
-  Serial.print(0.4); Serial.print(",");   // Print lower bound constant for scale
-  Serial.println(setpoint); //Serial.print(","); // Print setpoint
+  // Serial.print(0); Serial.print(",");     // Print upper bound constant for scale
+  // Serial.print(0.4); Serial.print(",");   // Print lower bound constant for scale
+  Serial.print(setpoint); Serial.print(","); // Print setpoint
 
   myPIDFlex.Compute();
   myPIDExtend.Compute();
   myservoflex.writeMicroseconds(outputflex);
   myservoextend.writeMicroseconds(outputextend);
 
-  //Serial.print(outputflex); Serial.print(",");   // Print flex servo command
-  //Serial.print(outputextend); Serial.print(","); // Print extend servo command
+  Serial.print(outputflex); Serial.print(",");   // Print flex servo command
+  Serial.println(outputextend); //Serial.print(","); // Print extend servo command
 }
 
 // Update setpoint function
 double HEROGlove::updatesetpoint(String object){
   if (object == "bottle"){
-    setpoint =  0.05;
+    setpoint =  5;
   }
   else if (object == "person") {              // YOLO says "bottle"
-    setpoint =   0.1;
+    setpoint =   10;
   }
   else if (object == "phone") {               // YOLO says "phone"
-    setpoint =   0.15;
+    setpoint =  30;
   }
   else if (object == "mouse") {               // YOLO says "mouse"
-    setpoint =   0.35;
+    setpoint =   50;
   }
   else{                                       // None of the options are available
-     setpoint = 0;
+     setpoint = 100;
   }
 }
 
