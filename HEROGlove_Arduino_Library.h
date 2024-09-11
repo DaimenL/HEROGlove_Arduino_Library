@@ -15,16 +15,18 @@ public:
     void setupservos(int servoFlexPin, int servoExtendPin);
     void setupfilters();
     void setuppids(double kp, double ki, double kd, double outputmax, double outputmin);
+    // void setupbutton();
 
     // Checking function
     bool checkmotion();
     bool checktimeout();
     // void checkobject();
+    // void checkbutton();
 
     // Misc Function
     void timeoutsize(int timeoutwindow);
     void movemotors(int fingerposition);  
-    double eurofilterfsr(int index);
+    // double eurofilterfsr(int index);
     double kalmanfilterfsr(int index);
     void controlledgrip(int index);
     double updatesetpoint(String object);
@@ -36,14 +38,21 @@ public:
     int getFSRPins(int index);
 
     // Member variables - Status
-    static const int EXTEND = 0;
-    static const int FLEX = 1;
-    static const int RELAX = 2;
-    static const int CONTROL = 3;
-    static const int empty1 = 4;
+    static const int EXTEND = 0;    // Extend mode
+    static const int FLEX = 1;      // Flex mode
+    static const int RELAX = 2;     // Relax mode
+    static const int CONTROL = 3;   // Control mode
+    static const int empty1 = 4;    
     static const int empty2 = 5;
     static const int empty3 = 6;
-    static const int LOCK = 7;
+    static const int LOCK = 7;      // Locked mode
+
+    // Member variables - Button (THIS NEEDS TO BE REWORKED)
+    // const int BUTTON_PIN = 3; //input pin for button
+    // const int BUTTON_POS = 4; 
+    // const int BUTTON_NEG = 2;
+    // bool volatile lock = false;    //lock state
+    // unsigned long debounceend = 0;
   
 private:
     int setFingerPosition(int position);
@@ -58,17 +67,10 @@ private:
     Servo myservoflex;               // Create servo object to control flexion
     Servo myservoextend;             // Create servo object to control extension
 
-    // Member variables - Button (THIS NEEDS TO BE REWORKED)
-    int buttonPin;
-    // int debouncewindow;
-    // unsigned long debounceend;
-    // bool lock;
-
     // Member variables - FSR and filters
     int numfsrs;
-    unsigned long start_time;
     int FSR_pins [5];
-    OneEuroFilter* filters[5];
+    int filters [5];
 
     // Member variables - PID (THIS NEEDS TO BE REWORKED)
     double Kp, Ki, Kd; 
@@ -77,6 +79,7 @@ private:
     double setpoint;                        
     PID myPIDFlex;
     PID myPIDExtend;
+    const int threshold = 0.05;
 
     // double low_setpoint = 2.25;  // Newtons
     // double med_setpoint = 2.5;  // Newtons
