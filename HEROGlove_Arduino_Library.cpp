@@ -1,13 +1,18 @@
 #include "HEROGlove_Arduino_Library.h"
 
-// Add button functionality to  library
-// Improve lights to track when lock is on/off and produce previous state
-// Get back into relaxed mode without resetting the arduino
-// setup CV stuff to library
-// Get proper control of BOTH actuators (consider MISO System)
-// Do proper gain scheduling for control system
-// Depth camera to predict object based on proximity
-// Multiple FSR to check each other
+// Next steps and imporovements
+  // Add button functionality to  library
+  // Improve lights to track when lock is on/off and produce previous state
+  // Get back into relaxed mode without resetting the arduino
+  // setup CV stuff to library
+  // Get proper control of BOTH actuators (consider MISO System)
+  // Do proper gain scheduling for control system
+  // Depth camera to predict object based on proximity
+  // Multiple FSR to check each other
+  // Bluetooth for the Arduino so I don't need to be connect to the computer
+  // Include a screen on V2 or V3 of the PCB for debugging/ user communication
+  // Driver for linear actuators for PCB V2
+  // Step Down converter for PCB V2
 
 // Constructor
 HEROGlove::HEROGlove()
@@ -15,8 +20,8 @@ HEROGlove::HEROGlove()
     fingerposition(RELAX), timeoutend(1000), timeout(false),
     numfsrs(5),
 
-    input(0), outputflex(0), outputextend(0), setpoint(),
-    Kp(60), Ki(40), Kd(20), outputmax(150), outputmin(50),
+    input(0), outputflex(0), outputextend(0), setpoint(15),
+    Kp(60), Ki(40), Kd(20), outputmax(maxextend), outputmin(maxretract),
     myPIDFlex(&input, &outputflex, &setpoint, Kp, Ki, Kd, DIRECT),
     myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE)
 {
@@ -134,18 +139,17 @@ double HEROGlove::kalmanfilterfsr(int index){
     return -1; // Return error if index is out of bounds
   }
   int pin = this->FSR_pins[index]; // Get the corresponding FSR pin
-  double U = analogRead(pin);      // Read the corrresponding FSR reading
-  static const double R = 1;   // Noise covariance (I don't know this)
-  static const double H = 1;    // Measurement map scalar (I don't know this)
-  static double Q = 40;            // Initial estimated covariance (I don't know this)
-  static double P = 1;             // Initial error covariance
+  double U = analogRead(pin);      // Read the corrresponding (noisy) FSR reading
+  static const double R = 10;     // Noise covariance (how much noise you expect in the FSR measurements)
+  static const double H = 1;       // Measurement map scalar (I am measuring 1 state so it is set to 1)
+  static double Q = 0.001;         // Process noise covariance, representing the uncertainty in the model (how much you expect the state to change unpredictably between measurements).
+  static double P = 1;             // Error covariance, representing the uncertainty in your estimate. This is updated at every iteration.
   static double U_hat = 0;         // Initial estimate of filtered signal
   static double K = 0;             // Initial Kalman pain
 
   K = P*H / (H*P*H+R); 
   U_hat = U_hat + K*(U-H*U_hat); // Updated estimate of filtered signal
   P = (1-K*H)*P+Q;
-
   return double(U_hat);
 }
 
@@ -153,48 +157,42 @@ double HEROGlove::kalmanfilterfsr(int index){
 void HEROGlove::controlledgrip(int index){
   input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
-  // If the threshold is not reached, use course control
-  if (input < threshold){
-    // myPIDExtend.SetTunings(1000, 20, 90);
-    myPIDFlex.SetTunings(1000, 20, 90);
-    
-  }
-  // If the threshold is reached, use fine control
-  else if (input > threshold){
-    // myPIDExtend.SetTunings(Kp, Ki, Kd);
-    myPIDFlex.SetTunings(Kp, Ki, Kd);
-  }
 
-  Serial.print(input); Serial.print(",");    // Print filtered input
-  Serial.print(setpoint); Serial.print(","); // Print setpoint
-
+  myPIDFlex.SetTunings(Kp, Ki, Kd);
   myPIDFlex.Compute();
   // myPIDExtend.Compute();
   myservoflex.writeMicroseconds(outputflex);
   // myservoextend.writeMicroseconds(outputextend);
+  delayMicroseconds(outputflex);
+  
+  // Print data for collection
+  Serial.print(outputflex); Serial.print(",");   // Print flex servo position
+  Serial.print(input); Serial.print(",");        // Print filtered fsr value
+  //Serial.print(threshold); Serial.print(",");    // Print threshold
+  Serial.println(setpoint);
 
-  Serial.println(outputflex); //Serial.print(",");   // Print flex servo command
-  // Serial.print(outputextend); Serial.print(","); // Print extend servo command
+  //Serial.print(outputextend); Serial.print(","); // Print extend servo command
   //Serial.println(outputextend);
 }
 
 // Update setpoint function
 double HEROGlove::updatesetpoint(String object){
-  if (object == "bottle"){
-    setpoint =  0.5;
+  if (object == "bottle"){         // YOLO says "bottle"
+    setpoint =  15;
   }
-  else if (object == "person") {              // YOLO says "bottle"
-    setpoint =  1;
+  else if (object == "phone") {    // YOLO says "phone"
+    setpoint =  20;
   }
-  else if (object == "phone") {               // YOLO says "phone"
-    setpoint =  1.5;
+  else if (object == "pencil") {   // YOLO says "pencil"
+    setpoint =  25;
   }
-  else if (object == "mouse") {               // YOLO says "mouse"
-    setpoint =   2;
+  else if (object == "mouse") {    // YOLO says "mouse"
+    setpoint =   8;
   }
-  else{                                       // None of the options are available
-     setpoint = 0;
+  else{                            // None of the options are available
+     setpoint = 15;
   }
+  return setpoint;
 }
 
 // Setters

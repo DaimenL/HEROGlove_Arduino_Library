@@ -40,8 +40,8 @@ public:
     // Member variables - Status
     static const int EXTEND = 0;    // Extend mode
     static const int FLEX = 1;      // Flex mode
-    static const int RELAX = 2;     // Relax mode
-    static const int CONTROL = 3;   // Control mode
+    static const int RELAX = 3;     // Relax mode
+    static const int CONTROL = 2;   // Control mode
     static const int empty1 = 4;    
     static const int empty2 = 5;
     static const int empty3 = 6;
@@ -79,7 +79,7 @@ private:
     double setpoint;                        
     PID myPIDFlex;
     PID myPIDExtend;
-    const int threshold = 0.05;
+    const double threshold = 0.5;
 
     // double low_setpoint = 2.25;  // Newtons
     // double med_setpoint = 2.5;  // Newtons
