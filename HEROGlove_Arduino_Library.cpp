@@ -20,7 +20,7 @@ HEROGlove::HEROGlove()
     fingerposition(RELAX), timeoutend(1000), timeout(false),
     numfsrs(5),
 
-    input(0), outputflex(0), outputextend(0), setpoint(15),
+    input(0), outputflex(0), outputextend(0), setpoint(8),
     Kp(60), Ki(40), Kd(20), outputmax(maxextend), outputmin(maxretract),
     myPIDFlex(&input, &outputflex, &setpoint, Kp, Ki, Kd, DIRECT),
     myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE)
@@ -163,7 +163,7 @@ void HEROGlove::controlledgrip(int index){
   // myPIDExtend.Compute();
   myservoflex.writeMicroseconds(outputflex);
   // myservoextend.writeMicroseconds(outputextend);
-  delayMicroseconds(outputflex);
+  //delayMicroseconds(outputflex);
   
   // Print data for collection
   Serial.print(outputflex); Serial.print(",");   // Print flex servo position
@@ -184,7 +184,7 @@ double HEROGlove::updatesetpoint(String object){
     setpoint =  20;
   }
   else if (object == "pencil") {   // YOLO says "pencil"
-    setpoint =  25;
+    setpoint =  8;
   }
   else if (object == "mouse") {    // YOLO says "mouse"
     setpoint =   8;
