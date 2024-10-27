@@ -31,7 +31,6 @@ HEROGlove::HEROGlove()
 // Setting up everything
 void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin) {
   this->setupservos(servoFlexPin, servoExtendPin);   // Set up servos with object
-  //this->setupbutton(buttonPin);  // Set up lock button with object
   this->setupfilters();                              // Set up FSRs and filters with object
   this->setuppids(kp, ki, kd, outputmax, outputmin); // Set up PIDs with object
   IMU.begin();                                       // Begin IMU with object
@@ -63,15 +62,6 @@ void HEROGlove::setuppids(double kp, double ki, double kd, double outputmax, dou
   myPIDExtend.SetTunings(kp, ki, kd);
 }
 
-// Setting up button
-// void HEROGlove::setupbutton(){
-//   const int BUTTON_PIN = 3; //input pin for button
-//   const int BUTTON_POS = 4; 
-//   const int BUTTON_NEG = 2;
-//   bool volatile lock = false;    //lock state
-//   unsigned long debounceend = 0;
-// }
-
 // Checking for motion
 bool HEROGlove::checkmotion(){
   if (this->checktimeout() == false){
@@ -99,15 +89,6 @@ bool HEROGlove::checktimeout(){
   }
 }
 
-// Checking button state
-// void HEROGlove::checkbutton(){
-//     if (millis() > debounceend) {
-//     lock = ! digitalRead(BUTTON_PIN);         // Toggle lock state 
-    
-//     debounceend = millis() + debouncewindow;  // Update debounce timer
-//   }
-// }
-
 // Input timeout function
 void HEROGlove::timeoutsize(int timeoutwindow){
   this->setTimeout(true);                      // Set timeout flag
@@ -131,31 +112,42 @@ void HEROGlove::movemotors(int fingerposition){
   else if (fingerposition == CONTROL){          // Enter Control mode
   }
   this->setFingerPosition(fingerposition); // Set finger position
-  //this->setStatusLED(fingerposition);      // Set status LED based on fingerposition variable
 }
 
+// Reading raw FSR data function
+double HEROGlove::rawfsr(int index){
+  if (index < 0 || index >= numfsrs) {
+    return -1; // Return error if index is out of bounds
+  }
+  int pin = this->FSR_pins[index]; // Get the corresponding FSR pin
+  double U = analogRead(pin);      // Read the corrresponding (noisy) FSR reading
+  return double(U / scaling_factor);
+}
+
+// Filtering the FSR reading function
 double HEROGlove::kalmanfilterfsr(int index){
   if (index < 0 || index >= numfsrs) {
     return -1; // Return error if index is out of bounds
   }
   int pin = this->FSR_pins[index]; // Get the corresponding FSR pin
   double U = analogRead(pin);      // Read the corrresponding (noisy) FSR reading
-  static const double R = 10;     // Noise covariance (how much noise you expect in the FSR measurements)
+  static const double R = 1;      // Noise covariance (how much noise you expect in the FSR measurements)
   static const double H = 1;       // Measurement map scalar (I am measuring 1 state so it is set to 1)
-  static double Q = 0.001;         // Process noise covariance, representing the uncertainty in the model (how much you expect the state to change unpredictably between measurements).
+  static double Q_int = 0.1;     // Process noise covariance, representing the uncertainty in the model (how much you expect the state to change unpredictably between measurements).
   static double P = 1;             // Error covariance, representing the uncertainty in your estimate. This is updated at every iteration.
   static double U_hat = 0;         // Initial estimate of filtered signal
   static double K = 0;             // Initial Kalman pain
 
   K = P*H / (H*P*H+R); 
   U_hat = U_hat + K*(U-H*U_hat); // Updated estimate of filtered signal
-  P = (1-K*H)*P+Q;
-  return double(U_hat);
+  P = (1-K*H)*P + Q_int;
+  return double(U_hat / scaling_factor);
 }
 
 // Controlled gripping function
 void HEROGlove::controlledgrip(int index){
-  input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
+  // input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
+  input = this->rawfsr(index);        // Kalman filtered value as input
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
 
   myPIDFlex.SetTunings(Kp, Ki, Kd);
@@ -173,6 +165,47 @@ void HEROGlove::controlledgrip(int index){
 
   //Serial.print(outputextend); Serial.print(","); // Print extend servo command
   //Serial.println(outputextend);
+}
+
+// Controlled Grip Collection Function
+void HEROGlove::controlledcollection(int index){
+  myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
+  double touchpoint;                           // Touchpoint tracking
+
+  // Iterate through each possible step of actuator's range
+  for(int i = maxretract; i < maxextend; i++ ){
+    input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
+    myservoflex.writeMicroseconds(i);
+    delay(10);
+
+    // Check if the touchpoint has been reach
+    if(this->threshold > input){
+      touchpoint = i;                                   // Keep the value of the touchpoint in line with the current step
+      Serial.print(input); Serial.print(",");           // Print force value
+      Serial.print(this->threshold); Serial.print(","); // Print threshold
+      Serial.print(i); Serial.print(",");               // Print absolute position
+      Serial.print(touchpoint); Serial.print(",");      // Print touchpoint
+      Serial.println(i - touchpoint);                   // Print relative position
+    }
+
+    else if(this->threshold < input){
+      Serial.print(input); Serial.print(",");           // Print force value
+      Serial.print(this->threshold); Serial.print(","); // Print threshold
+      Serial.print(i); Serial.print(",");               // Print absolute position
+      Serial.print(touchpoint); Serial.print(",");      // Print touchpoint
+      Serial.println(i - touchpoint);                   // Print relative position
+    }
+  }
+}
+
+void HEROGlove::sensorcomparison(int index){
+  raw_input = this->rawfsr(index);
+  filtered_input = this->kalmanfilterfsr(index);
+
+  Serial.print(millis()); Serial.print(",");
+
+  Serial.print(raw_input);  Serial.print(","); Serial.print(millis()); Serial.print(",");
+  Serial.print(filtered_input); Serial.print(","); Serial.println(millis()); 
 }
 
 // Update setpoint function

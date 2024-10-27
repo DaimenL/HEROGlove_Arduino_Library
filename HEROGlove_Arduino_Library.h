@@ -15,20 +15,20 @@ public:
     void setupservos(int servoFlexPin, int servoExtendPin);
     void setupfilters();
     void setuppids(double kp, double ki, double kd, double outputmax, double outputmin);
-    // void setupbutton();
 
     // Checking function
     bool checkmotion();
     bool checktimeout();
     // void checkobject();
-    // void checkbutton();
 
     // Misc Function
     void timeoutsize(int timeoutwindow);
     void movemotors(int fingerposition);  
-    // double eurofilterfsr(int index);
     double kalmanfilterfsr(int index);
+    double rawfsr(int index);
     void controlledgrip(int index);
+    void controlledcollection(int index);
+    void sensorcomparison(int index);
     double updatesetpoint(String object);
 
     // Getters (Get the values)
@@ -46,13 +46,6 @@ public:
     static const int empty2 = 5;
     static const int empty3 = 6;
     static const int LOCK = 7;      // Locked mode
-
-    // Member variables - Button (THIS NEEDS TO BE REWORKED)
-    // const int BUTTON_PIN = 3; //input pin for button
-    // const int BUTTON_POS = 4; 
-    // const int BUTTON_NEG = 2;
-    // bool volatile lock = false;    //lock state
-    // unsigned long debounceend = 0;
   
 private:
     int setFingerPosition(int position);
@@ -71,6 +64,7 @@ private:
     int numfsrs;
     int FSR_pins [5];
     int filters [5];
+    double scaling_factor = 5.52355; //5.52355065849781 is the scaling factor between FSR and actual force
 
     // Member variables - PID (THIS NEEDS TO BE REWORKED)
     double Kp, Ki, Kd; 
@@ -85,6 +79,8 @@ private:
     // double med_setpoint = 2.5;  // Newtons
     // double high_setpoint = 2.75; // Newtons
     // double max_setpoint = 3.00;  // Newtons
+
+    double raw_input, filtered_input;
 };
 
 #endif // HEROGlove_Arduino_Library_H
