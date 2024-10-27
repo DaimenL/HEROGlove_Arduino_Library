@@ -170,32 +170,16 @@ void HEROGlove::controlledgrip(int index){
 // Controlled Grip Collection Function
 void HEROGlove::controlledcollection(int index){
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
-  double touchpoint;                           // Touchpoint tracking
 
   // Iterate through each possible step of actuator's range
-  for(int i = maxretract; i < maxextend; i++ ){
-    input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
+  for(int i = maxretract; i < 1900; i += 10 ){
     myservoflex.writeMicroseconds(i);
-    delay(10);
-
-    // Check if the touchpoint has been reach
-    if(this->threshold > input){
-      touchpoint = i;                                   // Keep the value of the touchpoint in line with the current step
-      Serial.print(input); Serial.print(",");           // Print force value
-      Serial.print(this->threshold); Serial.print(","); // Print threshold
-      Serial.print(i); Serial.print(",");               // Print absolute position
-      Serial.print(touchpoint); Serial.print(",");      // Print touchpoint
-      Serial.println(i - touchpoint);                   // Print relative position
+    delay(1000);
+    input = this->kalmanfilterfsr(index);   // Kalman filtered value as input
+    Serial.print(millis()); Serial.print(","); // Print timestamp 
+    Serial.print(input); Serial.print(",");    // Print force value
+    Serial.println(i);                         // Print absolute position
     }
-
-    else if(this->threshold < input){
-      Serial.print(input); Serial.print(",");           // Print force value
-      Serial.print(this->threshold); Serial.print(","); // Print threshold
-      Serial.print(i); Serial.print(",");               // Print absolute position
-      Serial.print(touchpoint); Serial.print(",");      // Print touchpoint
-      Serial.println(i - touchpoint);                   // Print relative position
-    }
-  }
 }
 
 void HEROGlove::sensorcomparison(int index){
@@ -211,19 +195,19 @@ void HEROGlove::sensorcomparison(int index){
 // Update setpoint function
 double HEROGlove::updatesetpoint(String object){
   if (object == "bottle"){         // YOLO says "bottle"
-    setpoint =  15;
+    setpoint = 3;
   }
   else if (object == "phone") {    // YOLO says "phone"
-    setpoint =  20;
+    setpoint = 7;
   }
   else if (object == "pencil") {   // YOLO says "pencil"
-    setpoint =  8;
+    setpoint = 13;
   }
   else if (object == "mouse") {    // YOLO says "mouse"
-    setpoint =   8;
+    setpoint = 20;
   }
   else{                            // None of the options are available
-     setpoint = 15;
+     setpoint = 0;
   }
   return setpoint;
 }
