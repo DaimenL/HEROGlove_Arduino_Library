@@ -27,9 +27,12 @@ public:
     double kalmanfilterfsr(int index);
     double rawfsr(int index);
     void controlledgrip(int index);
-    void controlledcollection(int index);
-    void sensorcomparison(int index);
     double updatesetpoint(String object);
+
+    // Data collection functions
+    void controlledcollection(int index, int pin);
+    void sensorcomparison(int index);
+    void feedbackcollection(int pin, int position);
 
     // Getters (Get the values)
     int getFingerPosition();
@@ -81,6 +84,7 @@ private:
     // double max_setpoint = 3.00;  // Newtons
 
     double raw_input, filtered_input;
+    double feedbackposition;
 };
 
 #endif // HEROGlove_Arduino_Library_H
