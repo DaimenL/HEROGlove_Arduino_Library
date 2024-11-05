@@ -28,9 +28,12 @@ public:
     double rawfsr(int index);
     void controlledgrip(int index);
     double updatesetpoint(String object);
+    double predictposition(double reading);
+    double readposition(int pin);
 
     // Data collection functions
     void controlledcollection(int index, int pin);
+    void systemIDcollection(int index, int pin);
     void sensorcomparison(int index);
     void feedbackcollection(int pin, int position);
 
@@ -69,6 +72,11 @@ private:
     int filters [5];
     double scaling_factor = 5.52355; //5.52355065849781 is the scaling factor between FSR and actual force
 
+    // Member variables - Position
+    double read_position;
+    double predicted_position;
+
+
     // Member variables - PID (THIS NEEDS TO BE REWORKED)
     double Kp, Ki, Kd; 
     double input, outputflex, outputextend;
@@ -83,6 +91,7 @@ private:
     // double high_setpoint = 2.75; // Newtons
     // double max_setpoint = 3.00;  // Newtons
 
+    // Data collection variables
     double raw_input, filtered_input;
     double feedbackposition;
 };

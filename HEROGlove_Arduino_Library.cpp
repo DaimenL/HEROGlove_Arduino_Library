@@ -13,6 +13,8 @@
   // Include a screen on V2 or V3 of the PCB for debugging/ user communication
   // Driver for linear actuators for PCB V2
   // Step Down converter for PCB V2
+  // Voltage regulator for FSR sensors
+  // Find a way to work in the timer to get consistent readings every X milliseconds
 
 // Constructor
 HEROGlove::HEROGlove()
@@ -131,9 +133,9 @@ double HEROGlove::kalmanfilterfsr(int index){
   }
   int pin = this->FSR_pins[index]; // Get the corresponding FSR pin
   double U = analogRead(pin);      // Read the corrresponding (noisy) FSR reading
-  static const double R = 1;      // Noise covariance (how much noise you expect in the FSR measurements)
+  static const double R = 10;      // Noise covariance (how much noise you expect in the FSR measurements)
   static const double H = 1;       // Measurement map scalar (I am measuring 1 state so it is set to 1)
-  static double Q_int = 0.1;     // Process noise covariance, representing the uncertainty in the model (how much you expect the state to change unpredictably between measurements).
+  static double Q_int = 0.001;     // Process noise covariance, representing the uncertainty in the model (how much you expect the state to change unpredictably between measurements).
   static double P = 1;             // Error covariance, representing the uncertainty in your estimate. This is updated at every iteration.
   static double U_hat = 0;         // Initial estimate of filtered signal
   static double K = 0;             // Initial Kalman pain
@@ -144,64 +146,75 @@ double HEROGlove::kalmanfilterfsr(int index){
   return double(U_hat / scaling_factor);
 }
 
+double HEROGlove::predictposition(double reading){
+  if (reading < 0 || reading >= 1024) {
+    return -1; // Return error if reading is out of bounds
+  }
+  predicted_position = (-1.018) * reading + 2064; 
+  return predicted_position;
+}
+
+double HEROGlove::readposition(int pin){
+  read_position = analogRead(pin);
+  predicted_position = this->predictposition(read_position);
+  return predicted_position;
+}
+
 // Controlled gripping function
 void HEROGlove::controlledgrip(int index){
   // input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
-  input = this->rawfsr(index);        // Kalman filtered value as input
+  input = this->rawfsr(index);                 // Kalman filtered value as input
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
 
   myPIDFlex.SetTunings(Kp, Ki, Kd);
   myPIDFlex.Compute();
-  // myPIDExtend.Compute();
   myservoflex.writeMicroseconds(outputflex);
-  // myservoextend.writeMicroseconds(outputextend);
-  //delayMicroseconds(outputflex);
   
   // Print data for collection
   Serial.print(outputflex); Serial.print(",");   // Print flex servo position
   Serial.print(input); Serial.print(",");        // Print filtered fsr value
-  //Serial.print(threshold); Serial.print(",");    // Print threshold
   Serial.println(setpoint);
-
-  //Serial.print(outputextend); Serial.print(","); // Print extend servo command
-  //Serial.println(outputextend);
 }
 
-// Controlled Grip Collection Function
-void HEROGlove::controlledcollection(int index, int pin){
+// Collecting data to build a system ID curve
+void HEROGlove::systemIDcollection(int index, int pin){
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
-
-  // Iterate through each possible step of actuator's range
-  for(int i = maxretract; i < maxextend; i += 1 ){
-    myservoflex.writeMicroseconds(i);
-    delay(200);
-    feedbackposition = analogRead(pin);
-    input = this->kalmanfilterfsr(index);              // Kalman filtered value as input
-    Serial.print(millis()); Serial.print(",");         // Print timestamp 
-    Serial.print(i); Serial.print(",");                // Print absolute position
-    Serial.print(feedbackposition); Serial.print(","); // Print absolute position
-    Serial.println(input);                             // Print force value
-    
-    }
+  myservoflex.writeMicroseconds(maxextend);    // Flex servo to max flexion
+  delay(50);
+  
+  feedbackposition = analogRead(pin);          // Read position pin
+  raw_input = this->rawfsr(index);             // Raw value as input
+  filtered_input = this->kalmanfilterfsr(index); // Kalman filtered value as input
+  
+  Serial.print(millis()); Serial.print(",");         // Print timestamp 
+  Serial.print(feedbackposition); Serial.print(","); // Print feedback position position
+  Serial.print(raw_input); Serial.print(",");        // Print raw FSR value
+  Serial.println(filtered_input);                    // Print filtered FSR value
 }
 
+// Collecting data to compare raw vs filtered FSR readings
 void HEROGlove::sensorcomparison(int index){
   raw_input = this->rawfsr(index);
   filtered_input = this->kalmanfilterfsr(index);
 
-  Serial.print(millis()); Serial.print(",");
-
-  Serial.print(raw_input);  Serial.print(","); Serial.print(millis()); Serial.print(",");
-  Serial.print(filtered_input); Serial.print(","); Serial.println(millis()); 
+  Serial.print(millis()); Serial.print(",");       // Time stamp 1
+  Serial.print(raw_input);  Serial.print(",");     // Raw FSR reading
+  Serial.print(millis()); Serial.print(",");       // Time stamp 2
+  Serial.print(filtered_input); Serial.print(","); // Filtered FSR reading
+  Serial.println(millis());                        // Time stamp 3
 }
 
+// Collecting data to compare the commanded actuator position and the reading from the feedback pin
 void HEROGlove::feedbackcollection(int pin, int position){
-  myservoflex.writeMicroseconds(position);
-  
-  feedbackposition = analogRead(pin);
-  Serial.print(millis()); Serial.print(",");
-  Serial.print(position); Serial.print(",");
-  Serial.println(feedbackposition);
+  for(int i = maxretract; i <= position; i++){
+    myservoflex.writeMicroseconds(i);
+    delay(100);
+
+    feedbackposition = analogRead(pin);
+    Serial.print(millis()); Serial.print(","); // Time stamp
+    Serial.print(i); Serial.print(",");        // Commanded position
+    Serial.println(feedbackposition);          // Feedback pin reading
+  }
 }
 
 // Update setpoint function
