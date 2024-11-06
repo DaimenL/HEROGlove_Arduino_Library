@@ -32,11 +32,11 @@ public:
     double readposition(int pin);
 
     // Data collection functions
-    void controlledcollection(int index, int pin);
-    void systemIDcollection(int index, int pin);
     void sensorcomparison(int index);
     void feedbackcollection(int pin, int position);
-
+    void systemIDcollection(int index, int pin);
+    void controlperformancecollection(int index, int pin);
+    
     // Getters (Get the values)
     int getFingerPosition();
     bool getMotion();
@@ -75,7 +75,6 @@ private:
     // Member variables - Position
     double read_position;
     double predicted_position;
-
 
     // Member variables - PID (THIS NEEDS TO BE REWORKED)
     double Kp, Ki, Kd; 

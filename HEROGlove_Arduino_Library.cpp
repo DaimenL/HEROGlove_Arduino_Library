@@ -180,7 +180,7 @@ void HEROGlove::controlledgrip(int index){
 void HEROGlove::systemIDcollection(int index, int pin){
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
   myservoflex.writeMicroseconds(maxextend);    // Flex servo to max flexion
-  delay(50);
+  delay(150);
   
   feedbackposition = analogRead(pin);          // Read position pin
   raw_input = this->rawfsr(index);             // Raw value as input
@@ -216,6 +216,26 @@ void HEROGlove::feedbackcollection(int pin, int position){
     Serial.println(feedbackposition);          // Feedback pin reading
   }
 }
+
+void HEROGlove::controlperformancecollection(int index, int pin){
+  // 400 0.01 5 gains according to MATLAB model
+  myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
+
+  filtered_input = this->kalmanfilterfsr(index);   // Kalman filtered value as an input
+  raw_input = this->rawfsr(index);                 // Kalman filtered value as an input
+
+  Serial.print(filtered_input); Serial.print(",");            // Print filtered FSR reading
+  Serial.print(raw_input); Serial.print(",");                 // Print raw FSR reading
+  Serial.print(setpoint - filtered_input); Serial.print(","); // Print error
+  
+  myPIDFlex.SetTunings(Kp, Ki, Kd);          // Assign gains based on gains in arduino sketch
+  myPIDFlex.Compute();                       // Compute new commanded position
+  myservoflex.writeMicroseconds(outputflex); // Extend/retract actuator to new position
+  
+  Serial.print(outputflex); Serial.print(",");   // Print flex servo position
+  Serial.println(setpoint);                      // Print setpoint
+}
+
 
 // Update setpoint function
 double HEROGlove::updatesetpoint(String object){
