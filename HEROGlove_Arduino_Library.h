@@ -5,6 +5,7 @@
 #include "Servo.h"                 // Library to control linear actuators
 #include <1euroFilter.h>           // Filter Library
 #include "PID_v1.h"                // Library to use PIDs
+// #include <SoftwareSerial.h>        // Library to communicate over RX TX to computer
 
 class HEROGlove {
 public:
@@ -14,6 +15,7 @@ public:
     void setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin);
     void setupservos(int servoFlexPin, int servoExtendPin);
     void setupfilters();
+    double setuptare(int index);
     void setuppids(double kp, double ki, double kd, double outputmax, double outputmin);
 
     // Checking function
@@ -29,7 +31,7 @@ public:
     void controlledgrip(int index);
     double updatesetpoint(String object);
     double predictposition(double reading);
-    double readposition(int pin);
+    double readpositionfrompin(int pin);
 
     // Data collection functions
     void sensorcomparison(int index);
@@ -68,13 +70,14 @@ private:
 
     // Member variables - FSR and filters
     int numfsrs;
-    int FSR_pins [5];
+    int FSRpins [5];
     int filters [5];
-    double scaling_factor = 5.52355; //5.52355065849781 is the scaling factor between FSR and actual force
+    double scalingfactor = 5.52355; //5.52355065849781 is the scaling factor between FSR and actual force
+    double tarevalue;
 
     // Member variables - Position
-    double read_position;
-    double predicted_position;
+    double readposition;
+    double predictedposition;
 
     // Member variables - PID (THIS NEEDS TO BE REWORKED)
     double Kp, Ki, Kd; 
@@ -91,7 +94,7 @@ private:
     // double max_setpoint = 3.00;  // Newtons
 
     // Data collection variables
-    double raw_input, filtered_input;
+    double rawinput, filteredinput;
     double feedbackposition;
 };
 

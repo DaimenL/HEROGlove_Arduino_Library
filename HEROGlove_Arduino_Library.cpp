@@ -34,8 +34,11 @@ HEROGlove::HEROGlove()
 void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin) {
   this->setupservos(servoFlexPin, servoExtendPin);   // Set up servos with object
   this->setupfilters();                              // Set up FSRs and filters with object
+  tarevalue = this->setuptare(0);                    // Set up the Tare function to zero the FSR readings
   this->setuppids(kp, ki, kd, outputmax, outputmin); // Set up PIDs with object
+  
   IMU.begin();                                       // Begin IMU with object
+  // SoftwareSerial USBSerial = SoftwareSerial(0,1);    // TX, RX
 }
 
 // Setting up servos
@@ -47,10 +50,28 @@ void HEROGlove::setupservos(int servoFlexPin, int servoExtendPin){
 
 // Setting up filters
 void HEROGlove::setupfilters(){
-  int FSR_pins [] = {A7, A6, A5, A3, A2}; // FSR Pins
+  int FSRpins [] = {A7, A6, A5, A3, A2}; // FSR Pins
   for (int i =0; i < numfsrs; i++){
-    this->FSR_pins[i] = FSR_pins[i]; // Assign FSR pins to class variable
+    this->FSRpins[i] = FSRpins[i]; // Assign FSR pins to class variable
   }
+}
+
+
+// Setting up FSR zeroing
+double HEROGlove::setuptare(int index){
+  if (index < 0 || index >= numfsrs) {
+    return -1; // Return error if index is out of bounds
+  }
+  int pin = this->FSRpins[index]; // Get the corresponding FSR pin
+  tarevalue = 0;
+  
+  // Collect 10 readings to get the value to tare
+  for(int i = 0; i > 10; i ++){
+    double reading = analogRead(pin); // Read FSR value
+    tarevalue = tarevalue + reading;  // Sum the readings to tare
+  }
+  
+  return double(tarevalue / 9); // Return value to tare (average of readings)
 }
 
 // Setting up PIDs
@@ -121,9 +142,9 @@ double HEROGlove::rawfsr(int index){
   if (index < 0 || index >= numfsrs) {
     return -1; // Return error if index is out of bounds
   }
-  int pin = this->FSR_pins[index]; // Get the corresponding FSR pin
+  int pin = this->FSRpins[index];  // Get the corresponding FSR pin
   double U = analogRead(pin);      // Read the corrresponding (noisy) FSR reading
-  return double(U / scaling_factor);
+  return double((U / scalingfactor) - tarevalue);
 }
 
 // Filtering the FSR reading function
@@ -131,33 +152,33 @@ double HEROGlove::kalmanfilterfsr(int index){
   if (index < 0 || index >= numfsrs) {
     return -1; // Return error if index is out of bounds
   }
-  int pin = this->FSR_pins[index]; // Get the corresponding FSR pin
-  double U = analogRead(pin);      // Read the corrresponding (noisy) FSR reading
-  static const double R = 10;      // Noise covariance (how much noise you expect in the FSR measurements)
-  static const double H = 1;       // Measurement map scalar (I am measuring 1 state so it is set to 1)
-  static double Q_int = 0.001;     // Process noise covariance, representing the uncertainty in the model (how much you expect the state to change unpredictably between measurements).
-  static double P = 1;             // Error covariance, representing the uncertainty in your estimate. This is updated at every iteration.
-  static double U_hat = 0;         // Initial estimate of filtered signal
-  static double K = 0;             // Initial Kalman pain
+  int pin = this->FSRpins[index]; // Get the corresponding FSR pin
+  double U = analogRead(pin);     // Read the corrresponding (noisy) FSR reading
+  static const double R = 1;      // Noise covariance (how much noise you expect in the FSR measurements)
+  static const double H = 1;      // Measurement map scalar (I am measuring 1 state so it is set to 1)
+  static double Q_int = 0.1;      // Process noise covariance, representing the uncertainty in the model (how much you expect the state to change unpredictably between measurements).
+  static double P = 1;            // Error covariance, representing the uncertainty in your estimate. This is updated at every iteration.
+  static double U_hat = 0;        // Initial estimate of filtered signal
+  static double K = 0;            // Initial Kalman pain
 
   K = P*H / (H*P*H+R); 
   U_hat = U_hat + K*(U-H*U_hat); // Updated estimate of filtered signal
   P = (1-K*H)*P + Q_int;
-  return double(U_hat / scaling_factor);
+  return double((U_hat / scalingfactor) - tarevalue);
 }
 
 double HEROGlove::predictposition(double reading){
   if (reading < 0 || reading >= 1024) {
     return -1; // Return error if reading is out of bounds
   }
-  predicted_position = (-1.018) * reading + 2064; 
-  return predicted_position;
+  predictedposition = (-1.018) * reading + 2064; 
+  return predictedposition;
 }
 
-double HEROGlove::readposition(int pin){
-  read_position = analogRead(pin);
-  predicted_position = this->predictposition(read_position);
-  return predicted_position;
+double HEROGlove::readpositionfrompin(int pin){
+  readposition = analogRead(pin);
+  predictedposition = this->predictposition(readposition);
+  return predictedposition;
 }
 
 // Controlled gripping function
@@ -180,28 +201,28 @@ void HEROGlove::controlledgrip(int index){
 void HEROGlove::systemIDcollection(int index, int pin){
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
   myservoflex.writeMicroseconds(maxextend);    // Flex servo to max flexion
-  delay(150);
+  delay(100);
   
-  feedbackposition = analogRead(pin);          // Read position pin
-  raw_input = this->rawfsr(index);             // Raw value as input
-  filtered_input = this->kalmanfilterfsr(index); // Kalman filtered value as input
+  feedbackposition = analogRead(pin);           // Read position pin
+  rawinput = this->rawfsr(index);               // Raw value as input
+  filteredinput = this->kalmanfilterfsr(index); // Kalman filtered value as input
   
   Serial.print(millis()); Serial.print(",");         // Print timestamp 
   Serial.print(feedbackposition); Serial.print(","); // Print feedback position position
-  Serial.print(raw_input); Serial.print(",");        // Print raw FSR value
-  Serial.println(filtered_input);                    // Print filtered FSR value
+  Serial.print(rawinput); Serial.print(",");         // Print raw FSR value
+  Serial.println(filteredinput);                     // Print filtered FSR value
 }
 
 // Collecting data to compare raw vs filtered FSR readings
 void HEROGlove::sensorcomparison(int index){
-  raw_input = this->rawfsr(index);
-  filtered_input = this->kalmanfilterfsr(index);
+  rawinput = this->rawfsr(index);
+  filteredinput = this->kalmanfilterfsr(index);
 
-  Serial.print(millis()); Serial.print(",");       // Time stamp 1
-  Serial.print(raw_input);  Serial.print(",");     // Raw FSR reading
-  Serial.print(millis()); Serial.print(",");       // Time stamp 2
-  Serial.print(filtered_input); Serial.print(","); // Filtered FSR reading
-  Serial.println(millis());                        // Time stamp 3
+  Serial.print(millis()); Serial.print(",");      // Time stamp 1
+  Serial.print(rawinput);  Serial.print(",");     // Raw FSR reading
+  Serial.print(millis()); Serial.print(",");      // Time stamp 2
+  Serial.print(filteredinput); Serial.print(","); // Filtered FSR reading
+  Serial.println(millis());                       // Time stamp 3
 }
 
 // Collecting data to compare the commanded actuator position and the reading from the feedback pin
@@ -221,38 +242,39 @@ void HEROGlove::controlperformancecollection(int index, int pin){
   // 400 0.01 5 gains according to MATLAB model
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
 
-  filtered_input = this->kalmanfilterfsr(index);   // Kalman filtered value as an input
-  raw_input = this->rawfsr(index);                 // Kalman filtered value as an input
+  input = this->kalmanfilterfsr(index) ; // Kalman filtered value as an input
+  rawinput = this->rawfsr(index);        // Kalman filtered value as an input
 
-  Serial.print(filtered_input); Serial.print(",");            // Print filtered FSR reading
-  Serial.print(raw_input); Serial.print(",");                 // Print raw FSR reading
-  Serial.print(setpoint - filtered_input); Serial.print(","); // Print error
+  Serial.print(input); Serial.print(",");            // Print filtered FSR reading
+  Serial.print(rawinput); Serial.print(",");         // Print raw FSR reading
+  Serial.print(setpoint - input); Serial.print(","); // Print error
   
   myPIDFlex.SetTunings(Kp, Ki, Kd);          // Assign gains based on gains in arduino sketch
   myPIDFlex.Compute();                       // Compute new commanded position
   myservoflex.writeMicroseconds(outputflex); // Extend/retract actuator to new position
   
-  Serial.print(outputflex); Serial.print(",");   // Print flex servo position
-  Serial.println(setpoint);                      // Print setpoint
+  Serial.print(outputflex); Serial.print(",");      // Print flex servo position
+  Serial.print(analogRead(pin)); Serial.print(","); // Print Read servo position
+  Serial.println(setpoint);                         // Print setpoint
 }
 
 
 // Update setpoint function
 double HEROGlove::updatesetpoint(String object){
   if (object == "bottle"){         // YOLO says "bottle"
-    setpoint = 3;
+    setpoint = 1;
   }
   else if (object == "phone") {    // YOLO says "phone"
-    setpoint = 7;
+    setpoint = 1.5;
   }
   else if (object == "pencil") {   // YOLO says "pencil"
-    setpoint = 13;
+    setpoint = 2;
   }
   else if (object == "mouse") {    // YOLO says "mouse"
-    setpoint = 20;
+    setpoint = 2.5;
   }
   else{                            // None of the options are available
-     setpoint = 0;
+     setpoint = 1;
   }
   return setpoint;
 }
@@ -302,7 +324,7 @@ unsigned long HEROGlove::getTimeoutEnd(){
 
 int HEROGlove::getFSRPins(int index) {
   if (index >= 0 && index < numfsrs) {
-    return FSR_pins[index];
+    return FSRpins[index];
   }
   return -1; // Return an invalid pin number if the index is out of bounds
 }
