@@ -55,6 +55,9 @@ public:
     static const int empty3 = 6;
     static const int LOCK = 7;      // Locked mode
   
+    // Serial mode - Uncomment the Serial being used
+    // #define SERIAL_MODE Serial1 //RX TX Serial Connection
+    #define SERIAL_MODE Serial  // USB Serial Connection
 private:
     int setFingerPosition(int position);
     bool setTimeout(bool timeoutstate);
