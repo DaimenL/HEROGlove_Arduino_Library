@@ -5,7 +5,6 @@
 #include "Servo.h"                 // Library to control linear actuators
 #include <1euroFilter.h>           // Filter Library
 #include "PID_v1.h"                // Library to use PIDs
-// #include <SoftwareSerial.h>        // Library to communicate over RX TX to computer
 
 class HEROGlove {
 public:
@@ -26,6 +25,7 @@ public:
     // Misc Function
     void timeoutsize(int timeoutwindow);
     void movemotors(int fingerposition);  
+    double scalereading(double reading);
     double kalmanfilterfsr(int index);
     double rawfsr(int index);
     void controlledgrip(int index);
@@ -50,14 +50,14 @@ public:
     static const int FLEX = 1;      // Flex mode
     static const int RELAX = 3;     // Relax mode
     static const int CONTROL = 2;   // Control mode
-    static const int empty1 = 4;    
+    static const int SETUP = 4;     // Setup State   
     static const int empty2 = 5;
     static const int empty3 = 6;
     static const int LOCK = 7;      // Locked mode
   
     // Serial mode - Uncomment the Serial being used
     // #define SERIAL_MODE Serial1 //RX TX Serial Connection
-    #define SERIAL_MODE Serial  // USB Serial Connection
+    // #define SERIAL_MODE Serial  // USB Serial Connection
 private:
     int setFingerPosition(int position);
     bool setTimeout(bool timeoutstate);
@@ -75,8 +75,10 @@ private:
     int numfsrs;
     int FSRpins [5];
     int filters [5];
-    double scalingfactor = 5.52355; //5.52355065849781 is the scaling factor between FSR and actual force
-    double tarevalue;
+    double scalingfactor = 4.687; //4.687173479602771 is the scaling factor between FSR and actual force
+    double scaledreading;
+    double tarevalue; // Value used to tare FSR
+    int taresamples;  // Number of samples used
 
     // Member variables - Position
     double readposition;
