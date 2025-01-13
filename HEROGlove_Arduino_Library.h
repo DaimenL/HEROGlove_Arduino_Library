@@ -93,11 +93,6 @@ private:
     PID myPIDExtend;
     const double threshold = 0.5;
 
-    // double low_setpoint = 2.25;  // Newtons
-    // double med_setpoint = 2.5;  // Newtons
-    // double high_setpoint = 2.75; // Newtons
-    // double max_setpoint = 3.00;  // Newtons
-
     // Data collection variables
     double rawinput, filteredinput;
     double feedbackposition;

@@ -14,6 +14,7 @@
   // Step Down converter for PCB V2
   // Voltage regulator for FSR sensors
   // Find a way to work in the timer to get consistent readings every X milliseconds
+  // Try to collect IMU data consistently to send along to be analyzed be ML to classify fatigue
 
 // Constructor
 HEROGlove::HEROGlove()
@@ -21,7 +22,7 @@ HEROGlove::HEROGlove()
     fingerposition(SETUP), timeoutend(1000), timeout(false),
     numfsrs(5),
 
-    input(0), outputflex(0), outputextend(0), setpoint(5),
+    input(0), outputflex(0), outputextend(0), setpoint(7),
     Kp(60), Ki(40), Kd(20), outputmax(maxextend), outputmin(maxretract),
     myPIDFlex(&input, &outputflex, &setpoint, Kp, Ki, Kd, DIRECT),
     myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE)
@@ -38,7 +39,6 @@ void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, do
   this->setuppids(kp, ki, kd, outputmax, outputmin); // Set up PIDs with object
   IMU.begin();                                       // Begin IMU with object
   this->setupservos(servoFlexPin, servoExtendPin);   // Set up servos with object
-
 }
 
 // Setting up servos
@@ -154,8 +154,8 @@ double HEROGlove::rawfsr(int index){
   int pin = this->FSRpins[index];             // Get the corresponding FSR pin
   // double U = analogRead(pin) / scalingfactor; // Read the corrresponding (noisy) FSR reading
   double U = analogRead(pin) - tarevalue;
-  U = scalereading(U);
-  return double(U);
+  // U = scalereading(U);
+  return double(U/scalingfactor);
 }
 
 // Filtering the FSR reading function
@@ -252,7 +252,7 @@ void HEROGlove::feedbackcollection(int pin, int position){
 void HEROGlove::controlperformancecollection(int index, int pin){
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
 
-  input = this->kalmanfilterfsr(index) ; // Kalman filtered value as an input
+  input = this->kalmanfilterfsr(index); // Kalman filtered value as an input
   rawinput = this->rawfsr(index);        // Kalman filtered value as an input
 
   Serial1.print(input); Serial1.print(",");            // Print filtered FSR reading
@@ -272,7 +272,7 @@ void HEROGlove::controlperformancecollection(int index, int pin){
 // Update setpoint function
 double HEROGlove::updatesetpoint(String object){
   if (object == "pen"){         // YOLO says "bottle"
-    setpoint = 2;
+    setpoint = 4;
   }
   else if (object == "dyna") {    // YOLO says "phone"
     setpoint = 5;
