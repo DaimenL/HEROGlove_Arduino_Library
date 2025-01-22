@@ -192,20 +192,30 @@ double HEROGlove::readpositionfrompin(int pin){
   return predictedposition;
 }
 
+// Current reading and motor force conversion function (MAYBE FIND THE RELATIONSHIP EXPERIMENTALLY)
+double HEROGlove::currenttomotorforce(int pin){
+  current = (analogRead(pin) - 2500) / 185; // Read the current from connected pin
+  motorforce = current * torquecoefficient;        // Calculate torque from motor 
+  return(motorforce);
+  
+}
+
 // Controlled gripping function
-void HEROGlove::controlledgrip(int index){
+void HEROGlove::controlledgrip(int index, int pin){
   // input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
-  input = this->rawfsr(index);                 // Kalman filtered value as input
+  input = this->rawfsr(index);                 // Raw value as input
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
+  //motorforce = this->currenttomotorforce(pin); // Calculate and return calculated motor force from current
 
   myPIDFlex.SetTunings(Kp, Ki, Kd);
   myPIDFlex.Compute();
   myservoflex.writeMicroseconds(outputflex);
   
   // Print data for collection
-  Serial1.print(outputflex); Serial1.print(",");   // Print flex servo position
-  Serial1.print(input); Serial1.print(",");        // Print filtered fsr value
-  Serial1.println(setpoint);
+  Serial.print(outputflex); Serial.print(",");   // Print flex servo position
+  Serial.print(input); Serial.print(",");        // Print filtered fsr value
+  Serial.print(setpoint); Serial.print(",");     // Print setpoint value
+  Serial.println(motorforce);                    // Print the force of the motor
 }
 
 // Collecting data to build a system ID curve

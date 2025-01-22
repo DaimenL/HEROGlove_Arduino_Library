@@ -28,10 +28,11 @@ public:
     double scalereading(double reading);
     double kalmanfilterfsr(int index);
     double rawfsr(int index);
-    void controlledgrip(int index);
+    void controlledgrip(int index, int pin);
     double updatesetpoint(String object);
     double predictposition(double reading);
     double readpositionfrompin(int pin);
+    double currenttomotorforce(int pin);
 
     // Data collection functions
     void sensorcomparison(int index);
@@ -92,6 +93,11 @@ private:
     PID myPIDFlex;
     PID myPIDExtend;
     const double threshold = 0.5;
+
+    // Member variables - Robot v Human Effort
+    double current, motorforce; 
+    double torquecoefficient = 0.5;
+
 
     // Data collection variables
     double rawinput, filteredinput;
