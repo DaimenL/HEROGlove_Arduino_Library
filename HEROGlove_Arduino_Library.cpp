@@ -22,7 +22,7 @@ HEROGlove::HEROGlove()
     fingerposition(SETUP), timeoutend(1000), timeout(false),
     numfsrs(5),
 
-    input(0), outputflex(0), outputextend(0), setpoint(7),
+    input(0), outputflex(0), outputextend(0), setpoint(0),
     Kp(60), Ki(40), Kd(20), outputmax(maxextend), outputmin(maxretract),
     myPIDFlex(&input, &outputflex, &setpoint, Kp, Ki, Kd, DIRECT),
     myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE)
@@ -203,9 +203,9 @@ void HEROGlove::controlledgrip(int index){
   myservoflex.writeMicroseconds(outputflex);
   
   // Print data for collection
-  Serial1.print(outputflex); Serial1.print(",");   // Print flex servo position
-  Serial1.print(input); Serial1.print(",");        // Print filtered fsr value
-  Serial1.println(setpoint);
+  //Serial1.print(outputflex); Serial1.print(",");   // Print flex servo position
+  //Serial1.print(input); Serial1.print(",");        // Print filtered fsr value
+  //Serial1.println(setpoint);
 }
 
 // Collecting data to build a system ID curve
