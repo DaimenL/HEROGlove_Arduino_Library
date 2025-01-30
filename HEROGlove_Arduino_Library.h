@@ -25,6 +25,7 @@ public:
     // Misc Function
     void timeoutsize(int timeoutwindow);
     void movemotors(int fingerposition);  
+    double movingaveragefilter(double reading);
     double scalereading(double reading);
     double kalmanfilterfsr(int index);
     double rawfsr(int index);
@@ -72,7 +73,7 @@ private:
     Servo myservoflex;               // Create servo object to control flexion
     Servo myservoextend;             // Create servo object to control extension
 
-    // Member variables - FSR and filters
+    // Member variables - FSR and filter
     int numfsrs;
     int FSRpins [5];
     int filters [5];
@@ -95,9 +96,8 @@ private:
     const double threshold = 0.5;
 
     // Member variables - Robot v Human Effort
-    double current, motorforce; 
-    double torquecoefficient = 0.5;
-
+    double sensorreading, adjustedreading, rawcurrent, filteredcurrent, motorforce; 
+    double torquecoefficient = 0.25000;
 
     // Data collection variables
     double rawinput, filteredinput;

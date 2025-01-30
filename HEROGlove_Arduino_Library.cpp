@@ -146,6 +146,24 @@ void HEROGlove::movemotors(int fingerposition){
   this->setFingerPosition(fingerposition); // Set finger position
 }
 
+// Moving average filter for multiple functions
+double HEROGlove::movingaveragefilter(double reading){
+  static float buffer[100] = {0};  // Circular buffer
+  static int index = 0;                    // Current index
+  static float sum = 0;                    // Sum of buffer values
+  static bool filled = false;              // Flag to check if buffer is full
+
+  sum -= buffer[index];   // Remove oldest value from sum
+  buffer[index] =reading; // Store new value
+  sum += reading;         // Add new value to sum
+
+  index = (index + 1) % 100; // Move to next position
+
+  if (!filled && index == 0) filled = true; // Mark buffer as filled
+
+  return sum / (filled ? 100 : index); // Compute moving average
+}
+
 // Reading raw FSR data function
 double HEROGlove::rawfsr(int index){
   if (index < 0 || index >= numfsrs) {
@@ -194,28 +212,35 @@ double HEROGlove::readpositionfrompin(int pin){
 
 // Current reading and motor force conversion function (MAYBE FIND THE RELATIONSHIP EXPERIMENTALLY)
 double HEROGlove::currenttomotorforce(int pin){
-  current = (analogRead(pin) - 2500) / 185; // Read the current from connected pin
-  motorforce = current * torquecoefficient;        // Calculate torque from motor 
+  sensorreading = analogRead(pin);               // Raw sensor reading
+  adjustedreading = (sensorreading/1024.0)*5000; // use 9000 since this is the reference voltage to the circuit (from the 9V)
+  rawcurrent = abs((adjustedreading - 2500)/185);   // Calculate current using known relationship on datasheet
+  filteredcurrent = movingaveragefilter(rawcurrent);
+  motorforce = filteredcurrent * torquecoefficient;      // Calculate torque from motor 
+  
+  // Print data
+  Serial1.print(filteredcurrent); Serial1.print(",");
+  Serial1.print(motorforce); Serial1.print(",");
   return(motorforce);
   
 }
 
 // Controlled gripping function
 void HEROGlove::controlledgrip(int index, int pin){
-  // input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
-  input = this->rawfsr(index);                 // Raw value as input
+  input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
+  //input = this->rawfsr(index);                 // Raw value as input
+  //input = this->movingaveragefilter(input);          // Moving average filter the input
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
-  //motorforce = this->currenttomotorforce(pin); // Calculate and return calculated motor force from current
 
   myPIDFlex.SetTunings(Kp, Ki, Kd);
   myPIDFlex.Compute();
   myservoflex.writeMicroseconds(outputflex);
-  
+  motorforce = currenttomotorforce(pin);
+
   // Print data for collection
-  Serial.print(outputflex); Serial.print(",");   // Print flex servo position
-  Serial.print(input); Serial.print(",");        // Print filtered fsr value
-  Serial.print(setpoint); Serial.print(",");     // Print setpoint value
-  Serial.println(motorforce);                    // Print the force of the motor
+  Serial1.print(outputflex); Serial1.print(",");   // Print flex servo position
+  Serial1.print(input); Serial1.print(",");        // Print filtered fsr value
+  Serial1.println(setpoint); //Serial.print(",");     // Print setpoint value
 }
 
 // Collecting data to build a system ID curve
