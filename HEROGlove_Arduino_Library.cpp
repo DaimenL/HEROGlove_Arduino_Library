@@ -148,7 +148,7 @@ void HEROGlove::movemotors(int fingerposition){
 
 // Moving average filter for multiple functions
 double HEROGlove::movingaveragefilter(double reading){
-  static float buffer[100] = {0};  // Circular buffer
+  static float buffer[10] = {0};  // Circular buffer
   static int index = 0;                    // Current index
   static float sum = 0;                    // Sum of buffer values
   static bool filled = false;              // Flag to check if buffer is full
@@ -157,11 +157,11 @@ double HEROGlove::movingaveragefilter(double reading){
   buffer[index] =reading; // Store new value
   sum += reading;         // Add new value to sum
 
-  index = (index + 1) % 100; // Move to next position
+  index = (index + 1) % 10; // Move to next position
 
   if (!filled && index == 0) filled = true; // Mark buffer as filled
 
-  return sum / (filled ? 100 : index); // Compute moving average
+  return sum / (filled ? 10 : index); // Compute moving average
 }
 
 // Reading raw FSR data function
@@ -213,8 +213,8 @@ double HEROGlove::readpositionfrompin(int pin){
 // Current reading and motor force conversion function (MAYBE FIND THE RELATIONSHIP EXPERIMENTALLY)
 double HEROGlove::currenttomotorforce(int pin){
   sensorreading = analogRead(pin);               // Raw sensor reading
-  adjustedreading = (sensorreading/1024.0)*5000; // use 9000 since this is the reference voltage to the circuit (from the 9V)
-  rawcurrent = abs((adjustedreading - 2500)/185);   // Calculate current using known relationship on datasheet
+  adjustedreading = (sensorreading/1023.0)*5000; // use 9000 since this is the reference voltage to the circuit (from the 9V)
+  rawcurrent = (adjustedreading - 2500)/185;   // Calculate current using known relationship on datasheet
   filteredcurrent = movingaveragefilter(rawcurrent);
   motorforce = filteredcurrent * torquecoefficient;      // Calculate torque from motor 
   
