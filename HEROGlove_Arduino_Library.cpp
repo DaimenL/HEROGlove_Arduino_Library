@@ -213,8 +213,8 @@ double HEROGlove::readpositionfrompin(int pin){
 // Current reading and motor force conversion function (MAYBE FIND THE RELATIONSHIP EXPERIMENTALLY)
 double HEROGlove::currenttomotorforce(int pin){
   sensorreading = analogRead(pin);               // Raw sensor reading
-  adjustedreading = (sensorreading/1023.0)*5000; // use 9000 since this is the reference voltage to the circuit (from the 9V)
-  rawcurrent = (adjustedreading - 2500)/185;   // Calculate current using known relationship on datasheet
+  adjustedreading = (sensorreading/1023.0)*3300; // use 9000 since this is the reference voltage to the circuit (from the 9V)
+  rawcurrent = abs((adjustedreading - 1650)/185);   // Calculate current using known relationship on datasheet
   filteredcurrent = movingaveragefilter(rawcurrent);
   motorforce = filteredcurrent * torquecoefficient;      // Calculate torque from motor 
   
