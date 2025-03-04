@@ -96,7 +96,7 @@ private:
     const double threshold = 0.5;
 
     // Member variables - Robot v Human Effort
-    double sensorreading, adjustedreading, rawcurrent, filteredcurrent, motorforce; 
+    double sensorreading, adjustedreading, current, filteredcurrent, motorforce; 
     double torquecoefficient = 0.25000;
 
     // Data collection variables
