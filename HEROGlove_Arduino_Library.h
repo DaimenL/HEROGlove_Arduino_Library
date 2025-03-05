@@ -79,6 +79,8 @@ private:
     double scaledreading;
     double tarevalue; // Value used to tare FSR
     int taresamples;  // Number of samples used
+    double FSRvoltage, RFSR, CapFSR, force;
+    double Rpulldown = 5080;
 
     // Member variables - Position
     double readposition;

@@ -15,6 +15,8 @@
   // Voltage regulator for FSR sensors
   // Find a way to work in the timer to get consistent readings every X milliseconds
   // Try to collect IMU data consistently to send along to be analyzed be ML to classify fatigue
+  // Remember there is only 1 ADC on the arduino so we have to let it "cool down" between readings. Or find another method of reaidng 2 analog pins quickly
+  // Add the diagnostic code to the "examples" folders in the library to make GitHub more manageable
 
 // Constructor
 HEROGlove::HEROGlove()
@@ -34,6 +36,7 @@ HEROGlove::HEROGlove()
 void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin) {
   this->setFingerPosition(SETUP); // Set finger position
   this->setupfilters();                              // Set up FSRs and filters with object
+  analogReadResolution(12);                          // Increase resolution of the ADC from the standard 10 bits
   tarevalue = this->setuptare(0);                    // Set up the Tare function to zero the FSR readings
   Serial1.print(tarevalue);
   this->setuppids(kp, ki, kd, outputmax, outputmin); // Set up PIDs with object
@@ -146,6 +149,27 @@ void HEROGlove::movemotors(int fingerposition){
   this->setFingerPosition(fingerposition); // Set finger position
 }
 
+<<<<<<< Updated upstream
+=======
+// Moving average filter for multiple functions
+double HEROGlove::movingaveragefilter(double reading){
+  static float buffer[25] = {0};  // Circular buffer
+  static int index = 0;                    // Current index
+  static float sum = 0;                    // Sum of buffer values
+  static bool filled = false;              // Flag to check if buffer is full
+
+  sum -= buffer[index];   // Remove oldest value from sum
+  buffer[index] =reading; // Store new value
+  sum += reading;         // Add new value to sum
+
+  index = (index + 1) % 25; // Move to next position
+
+  if (!filled && index == 0) filled = true; // Mark buffer as filled
+
+  return sum / (filled ? 25 : index); // Compute moving average
+}
+
+>>>>>>> Stashed changes
 // Reading raw FSR data function
 double HEROGlove::rawfsr(int index){
   if (index < 0 || index >= numfsrs) {
@@ -153,9 +177,22 @@ double HEROGlove::rawfsr(int index){
   }
   int pin = this->FSRpins[index];             // Get the corresponding FSR pin
   // double U = analogRead(pin) / scalingfactor; // Read the corrresponding (noisy) FSR reading
-  double U = analogRead(pin) - tarevalue;
+  //double U = analogRead(pin) - tarevalue;
   // U = scalereading(U);
-  return double(U/scalingfactor);
+  //return double(U/scalingfactor);
+
+  // ADC conveter to force using known values and relationships
+  FSRvoltage = analogRead(pin);
+  FSRvoltage = (double(FSRvoltage) / 4095.0) * 3.3;     // Convert from reading to voltage out of FSR circuit
+  RFSR = Rpulldown * ((3.3 - FSRvoltage) / FSRvoltage); // Calculate RFSR needed for force
+  CapFSR = 1/RFSR;                                      // Calculate the conductance of the FSR AKA 1/RFSR
+  force = 64499.2 * CapFSR;                             // Slope taken from rough estimates from the datasheet graph
+
+  //Serial1.print(FSRvoltage); Serial1.print(",");
+  //Serial1.print(RFSR); Serial1.print(",");
+  //Serial1.print(CapFSR); Serial1.print(",");
+  Serial1.print(force); Serial1.print(",");
+  return(force);
 }
 
 // Filtering the FSR reading function
@@ -192,10 +229,32 @@ double HEROGlove::readpositionfrompin(int pin){
   return predictedposition;
 }
 
+<<<<<<< Updated upstream
 // Controlled gripping function
 void HEROGlove::controlledgrip(int index){
   // input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
   input = this->rawfsr(index);                 // Kalman filtered value as input
+=======
+// Current reading and motor force conversion function (MAYBE FIND THE RELATIONSHIP EXPERIMENTALLY)
+double HEROGlove::currenttomotorforce(int pin){
+  float sensorreading = analogRead(pin);                 // Raw sensor reading
+  //sensorreading = movingaveragefilter(sensorreading);  // Filter the signal
+  float voltage = (double(sensorreading)/4095.0)*3.3;    // Use 3300 since this is the reference voltage to the circuit (from the 3.3V)
+  float current = (voltage + 0.01);                      // Calculate current using known relationship on datasheet in Amps add the 0.01 offset noticed in experimentation
+  filteredcurrent = movingaveragefilter(current);        // Filter the output current
+  motorforce = filteredcurrent * torquecoefficient;
+
+  // Print data
+  Serial1.print(filteredcurrent, 4); Serial1.print(","); // Print with 4 point precision
+  Serial1.print(motorforce); Serial1.print(",");
+  return(motorforce);
+}
+
+// Controlled gripping function
+void HEROGlove::controlledgrip(int index, int pin){
+  //input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
+  input = this->rawfsr(index);                 // Raw value as input
+>>>>>>> Stashed changes
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
 
   myPIDFlex.SetTunings(Kp, Ki, Kd);
@@ -204,8 +263,13 @@ void HEROGlove::controlledgrip(int index){
   
   // Print data for collection
   //Serial1.print(outputflex); Serial1.print(",");   // Print flex servo position
+<<<<<<< Updated upstream
   //Serial1.print(input); Serial1.print(",");        // Print filtered fsr value
   //Serial1.println(setpoint);
+=======
+  Serial1.print(input); Serial1.print(",");        // Print filtered fsr value
+  Serial1.println(setpoint); //Serial.print(",");  // Print setpoint value
+>>>>>>> Stashed changes
 }
 
 // Collecting data to build a system ID curve
