@@ -149,8 +149,6 @@ void HEROGlove::movemotors(int fingerposition){
   this->setFingerPosition(fingerposition); // Set finger position
 }
 
-<<<<<<< Updated upstream
-=======
 // Moving average filter for multiple functions
 double HEROGlove::movingaveragefilter(double reading){
   static float buffer[25] = {0};  // Circular buffer
@@ -169,7 +167,6 @@ double HEROGlove::movingaveragefilter(double reading){
   return sum / (filled ? 25 : index); // Compute moving average
 }
 
->>>>>>> Stashed changes
 // Reading raw FSR data function
 double HEROGlove::rawfsr(int index){
   if (index < 0 || index >= numfsrs) {
@@ -229,12 +226,6 @@ double HEROGlove::readpositionfrompin(int pin){
   return predictedposition;
 }
 
-<<<<<<< Updated upstream
-// Controlled gripping function
-void HEROGlove::controlledgrip(int index){
-  // input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
-  input = this->rawfsr(index);                 // Kalman filtered value as input
-=======
 // Current reading and motor force conversion function (MAYBE FIND THE RELATIONSHIP EXPERIMENTALLY)
 double HEROGlove::currenttomotorforce(int pin){
   float sensorreading = analogRead(pin);                 // Raw sensor reading
@@ -254,7 +245,6 @@ double HEROGlove::currenttomotorforce(int pin){
 void HEROGlove::controlledgrip(int index, int pin){
   //input = this->kalmanfilterfsr(index);        // Kalman filtered value as input
   input = this->rawfsr(index);                 // Raw value as input
->>>>>>> Stashed changes
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
 
   myPIDFlex.SetTunings(Kp, Ki, Kd);
@@ -263,13 +253,8 @@ void HEROGlove::controlledgrip(int index, int pin){
   
   // Print data for collection
   //Serial1.print(outputflex); Serial1.print(",");   // Print flex servo position
-<<<<<<< Updated upstream
-  //Serial1.print(input); Serial1.print(",");        // Print filtered fsr value
-  //Serial1.println(setpoint);
-=======
   Serial1.print(input); Serial1.print(",");        // Print filtered fsr value
   Serial1.println(setpoint); //Serial.print(",");  // Print setpoint value
->>>>>>> Stashed changes
 }
 
 // Collecting data to build a system ID curve
