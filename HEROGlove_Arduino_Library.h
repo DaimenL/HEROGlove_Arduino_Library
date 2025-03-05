@@ -5,6 +5,7 @@
 #include "Servo.h"                 // Library to control linear actuators
 #include <1euroFilter.h>           // Filter Library
 #include "PID_v1.h"                // Library to use PIDs
+#include "SimpleKalmanFilter.h"      // Library for Kalman Filter
 
 class HEROGlove {
 public:
@@ -24,11 +25,10 @@ public:
 
     // Misc Function
     void timeoutsize(int timeoutwindow);
-    void movemotors(int fingerposition);  
-    double scalereading(double reading);
-    double kalmanfilterfsr(int index);
-    double rawfsr(int index);
-    void controlledgrip(int index);
+    void movemotors(int fingerposition);
+    double fsrforce(int index);
+    double currenttomotorforce(int pin);
+    void controlledgrip(int index, int pin);
     double updatesetpoint(String object);
     double predictposition(double reading);
     double readpositionfrompin(int pin);
@@ -58,6 +58,7 @@ public:
     // Serial mode - Uncomment the Serial being used
     // #define SERIAL_MODE Serial1 //RX TX Serial Connection
     // #define SERIAL_MODE Serial  // USB Serial Connection
+
 private:
     int setFingerPosition(int position);
     bool setTimeout(bool timeoutstate);
@@ -75,11 +76,9 @@ private:
     int numfsrs;
     int FSRpins [5];
     int filters [5];
-    double scalingfactor = 4.687; //4.687173479602771 is the scaling factor between FSR and actual force
-    double scaledreading;
     double tarevalue; // Value used to tare FSR
     int taresamples;  // Number of samples used
-    double FSRvoltage, RFSR, CapFSR, force;
+    double FSRreading, FSRvoltage, RFSR, GFSR, force;
     double Rpulldown = 5080;
 
     // Member variables - Position
@@ -95,9 +94,16 @@ private:
     PID myPIDExtend;
     const double threshold = 0.5;
 
+    // Member variables - Current sensor
+    double filteredcurrent, current, motorforce;
+    double torquecoefficient = 0.25;
+    SimpleKalmanFilter FSRKalmanFilter;
+
     // Data collection variables
     double rawinput, filteredinput;
     double feedbackposition;
+
+
 };
 
 #endif // HEROGlove_Arduino_Library_H

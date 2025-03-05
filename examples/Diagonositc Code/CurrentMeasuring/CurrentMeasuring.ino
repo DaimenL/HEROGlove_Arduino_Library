@@ -49,7 +49,7 @@ void setup() {
   }
 }
 
-void loop() {
+void loop(){
   heroGlove.controlledgrip(0, A1);
 
   // // Ensure the input is read at least 200 milliseconds after previous reading
