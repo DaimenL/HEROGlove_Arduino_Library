@@ -8,11 +8,10 @@
   // Get proper control of BOTH actuators (consider MISO System)
   // Do proper gain scheduling for control system
   // Depth camera to predict object based on proximity
-  // Multiple FSR to check each other
+  // Multiple FSR to check each other?
   // Include a screen on V2 or V3 of the PCB for debugging/ user communication
   // Driver for linear actuators for PCB V2
   // Step Down converter for PCB V2
-  // Voltage regulator for FSR sensors
   // Find a way to work in the timer to get consistent readings every X milliseconds
   // Try to collect IMU data consistently to send along to be analyzed be ML to classify fatigue
 
@@ -151,16 +150,18 @@ double HEROGlove::fsrforce(int index){
   int pin = this->FSRpins[index];             // Get the corresponding FSR pin
 
   // ADC conveter to force using known values and relationships
-  FSRreading = analogRead(pin);
-  FSRvoltage = (double(FSRreading) / 4095.0) * 3.3;       // Convert from reading to voltage out of FSR circuit
-  RFSR = Rpulldown * ((3.3 - FSRreading) / FSRreading);   // Calculate RFSR needed for force
-  GFSR = 1/RFSR;                                          // Calculate the conductance of the FSR AKA 1/RFSR
-  force = 64499.2 * GFSR;                                 // Slope taken from rough estimates from the datasheet graph
+  FSRreading = analogRead(pin) +100;
+  //FSRvoltage = (double(FSRreading) / 4095.0) * 3.3;       // Convert from reading to voltage out of FSR circuit
+  //RFSR = Rpulldown * ((3.3 - FSRreading) / FSRreading);   // Calculate RFSR needed for force
+  //GFSR = 1/RFSR;                                          // Calculate the conductance of the FSR AKA 1/RFSR
+  //force = 64499.2 * GFSR;                                 // Slope taken from rough estimates from the datasheet graph
+  force = ((-26064) / FSRreading) + 71.6309;
   float estimate = FSRKalmanFilter.updateEstimate(force); // Filter FSR using Kalman Filter
+   
 
   Serial1.print(FSRvoltage); Serial1.print(",");
-  Serial1.print(RFSR); Serial1.print(",");
-  Serial1.print(GFSR); Serial1.print(",");
+  //Serial1.print(RFSR); Serial1.print(",");
+  //Serial1.print(GFSR); Serial1.print(",");
   Serial1.print(force); Serial1.print(",");
   Serial1.print(estimate); Serial1.print(",");
   return(force);
@@ -183,8 +184,8 @@ double HEROGlove::readpositionfrompin(int pin){
 // Current reading and motor force conversion function (MAYBE FIND THE RELATIONSHIP EXPERIMENTALLY)
 double HEROGlove::currenttomotorforce(int pin){
   float sensorreading = analogRead(pin);              // Raw sensor reading
-  float voltage = (double(sensorreading)/4095.0)*3.3; // Use 3.3 since this is the reference voltage to the circuit (from the 3.3V)
-  float current = (voltage + 0.01);                   // Calculate current using known relationship on datasheet in Amps add the 0.01 offset noticed in experimentation
+  float voltage = (double(sensorreading)/4095.0)*3.3; // Use l3.3 since this is the reference voltage to the circuit (from the 3.3V)
+  float current = (voltage + 0.01);                   // Calcuate current using known relationship on datasheet in Amps add the 0.01 offset noticed in experimentation
   motorforce = current * torquecoefficient;
 
   // Print data

@@ -59,7 +59,8 @@ public:
     // #define SERIAL_MODE Serial1 //RX TX Serial Connection
     // #define SERIAL_MODE Serial  // USB Serial Connection
 
-private:
+//private:
+    // Setters (Set the values)
     int setFingerPosition(int position);
     bool setTimeout(bool timeoutstate);
     int setStatusLED(int status);
@@ -102,7 +103,7 @@ private:
     // Data collection variables
     double rawinput, filteredinput;
     double feedbackposition;
-
+private:
 
 };
 

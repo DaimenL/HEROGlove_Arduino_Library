@@ -2,11 +2,10 @@
 #include <SimpleKalmanFilter.h>
 
 SimpleKalmanFilter FSRKalmanFilter(2.0, 0.1, 1.0);
-
-
 int numfsrs = 5;
 unsigned long start_time;
 int FSRpins [] = {A7, A6, A5, A3, A2}; // FSR Pins
+unsigned long previousMillis = 0;
 
 void setup(){
   Serial.begin(115200);
@@ -14,7 +13,12 @@ void setup(){
 }
 
 void loop(){
-  fsrforce(0);
+  // Ensure the input is read at least 200 milliseconds after previous reading
+  unsigned long currentMillis = millis();
+  if(currentMillis - previousMillis >= 100){
+    previousMillis = currentMillis;
+    fsrforce(0);
+  } 
 } 
 
 //************************ Filter FSR reading functions******************************
@@ -28,21 +32,19 @@ double fsrforce(int index){
   
   float FSRreading = analogRead(pin);
   float FSRvoltage = (double(FSRreading) / 4095.0) * 3.3;      // Convert from reading to voltage out of FSR circuit
-  //float estimate = FSRKalmanFilter.updateEstimate(FSRvoltage); // Filter FSR using Kalman Filter
   
-  //float RFSR = 5080 * ((3.3 - estimate) / estimate);           // Calculate RFSR needed for force
   float RFSR = 5080 * ((3.3 - FSRvoltage) / FSRvoltage);         // Calculate RFSR needed for force
 
   float GFSR = 1/RFSR;                                         // Calculate the conductance of the FSR AKA 1/RFSR
-  float force = 64499.2 * GFSR;                                // Slope taken from rough estimates from the datasheet graph
-  
+  //float force = 64499.2 * GFSR;                                // Slope taken from rough estimates from the datasheet graph
+  float force =  ((-26064) / FSRreading) + 71.6309;
   float estimate = FSRKalmanFilter.updateEstimate(force); // Filter FSR using Kalman Filter
 
   Serial.print(FSRreading); Serial.print(",");
-  //Serial.print(FSRvoltage); Serial.print(",");
-  Serial.print(estimate); Serial.print(",");
+  Serial.print(FSRvoltage); Serial.print(",");
+  Serial.println(estimate); //Serial.print(",");
   //Serial.print(RFSR); Serial.print(",");
-  //Serial.print(GFSR); Serial.print(",");
-  Serial.println(force); //Serial.print(",");
-  return(force);
+  //Serial.print(GFSR, 6); Serial.print(",");
+  //Serial.println(force); //Serial.print(",");
+  //return(force);
 }

@@ -60,19 +60,14 @@ void setup() {
 
 void loop() {
   // Collect Data for system ID
-<<<<<<< Updated upstream
-  heroGlove.systemIDcollection(0, A2);
-
-=======
   //heroGlove.systemIDcollection(0, A2);
-  heroGlove.controlledgrip(0);
->>>>>>> Stashed changes
+  heroGlove.controlledgrip(0, A7);
   // Collect Data for Controls performance
-    // if (Serial1.available() > 0) {
-    //   String command = Serial1.readStringUntil('\n'); // Read the command from the serial port
-    //   heroGlove.updatesetpoint(command);
-    //   Serial1.println();
-    // }
+    if (Serial1.available() > 0) {
+      String command = Serial1.readStringUntil('\n'); // Read the command from the serial port
+      heroGlove.updatesetpoint(command);
+      Serial1.println();
+    }
     
     // Ensure the input is read at least 200 milliseconds after previous reading
     // unsigned long currentMillis = millis();
