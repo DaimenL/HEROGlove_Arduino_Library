@@ -25,10 +25,10 @@ void checkbutton(){
 }
 
 void setup() {
-  Serial1.begin(115200);
+  Serial.begin(115200);
   
   // Set up motors, fsrs, and PIDs
-  heroGlove.setupall(A4, A0, 3,    // Motor and button pins
+  heroGlove.setupall(A1, A0, 3,    // Motor and button pins
                       183, 51, 45, // Gains
                       2000, 1000); // Max and min output for PIDs
   
@@ -61,12 +61,12 @@ void setup() {
 void loop() {
   // Collect Data for system ID
   //heroGlove.systemIDcollection(0, A2);
-  heroGlove.controlledgrip(0, A7);
+  heroGlove.controlledgrip(0, A5);
   // Collect Data for Controls performance
-    if (Serial1.available() > 0) {
+    if (Serial.available() > 0) {
       String command = Serial1.readStringUntil('\n'); // Read the command from the serial port
       heroGlove.updatesetpoint(command);
-      Serial1.println();
+      Serial.println();
     }
     
     // Ensure the input is read at least 200 milliseconds after previous reading

@@ -15,17 +15,22 @@
   // Find a way to work in the timer to get consistent readings every X milliseconds
   // Try to collect IMU data consistently to send along to be analyzed be ML to classify fatigue
 
+  // CURRENTLY:
+    // LEDs are not working correctly (Setup is wrong colour, indexing of states is wrong?)
+    // Cannot go from control mode to relaxed mode
+    // Robot vs Human effort is not working as expected.
+
 // Constructor
 HEROGlove::HEROGlove()
   : maxextend(2000), maxretract(1000), 
     fingerposition(SETUP), timeoutend(1000), timeout(false),
     numfsrs(5),
 
-    input(0), outputflex(0), outputextend(0), setpoint(0),
+    input(0), outputflex(0), outputextend(0), setpoint(5),
     Kp(60), Ki(40), Kd(20), outputmax(maxextend), outputmin(maxretract),
     myPIDFlex(&input, &outputflex, &setpoint, Kp, Ki, Kd, DIRECT),
     myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE),
-    FSRKalmanFilter(2.0, 0.1, 1.0)
+    FSRKalmanFilter(2.0, 0.1, 1.0), CurrentKalmanFilter(2.0, 0.1, 1.0)
 {
       
 }
@@ -36,7 +41,7 @@ void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, do
   this->setupfilters();                              // Set up FSRs and filters with object
   analogReadResolution(12);                          // Increase resolution of the ADC from the standard 10 bits
   tarevalue = this->setuptare(0);                    // Set up the Tare function to zero the FSR readings
-  Serial1.print(tarevalue);
+  Serial.print(tarevalue);
   this->setuppids(kp, ki, kd, outputmax, outputmin); // Set up PIDs with object
   IMU.begin();                                       // Begin IMU with object
   this->setupservos(servoFlexPin, servoExtendPin);   // Set up servos with object
@@ -136,8 +141,10 @@ void HEROGlove::movemotors(int fingerposition){
     myservoextend.writeMicroseconds(maxretract);
   }
   else if (fingerposition == CONTROL){          // Enter Control mode
+    //controlledgrip(0, A7); // find a way to automatically select the pins for the this function or call it in the constructor
   }
-  else if (fingerposition == SETUP){          // Enter Control mode
+  else if (fingerposition == SETUP){          // Setup mode
+    setFingerPosition(SETUP);
   }
   this->setFingerPosition(fingerposition); // Set finger position
 }
@@ -150,20 +157,19 @@ double HEROGlove::fsrforce(int index){
   int pin = this->FSRpins[index];             // Get the corresponding FSR pin
 
   // ADC conveter to force using known values and relationships
-  FSRreading = analogRead(pin) +100;
-  //FSRvoltage = (double(FSRreading) / 4095.0) * 3.3;       // Convert from reading to voltage out of FSR circuit
-  //RFSR = Rpulldown * ((3.3 - FSRreading) / FSRreading);   // Calculate RFSR needed for force
-  //GFSR = 1/RFSR;                                          // Calculate the conductance of the FSR AKA 1/RFSR
-  //force = 64499.2 * GFSR;                                 // Slope taken from rough estimates from the datasheet graph
-  force = ((-26064) / FSRreading) + 71.6309;
-  float estimate = FSRKalmanFilter.updateEstimate(force); // Filter FSR using Kalman Filter
-   
-
-  Serial1.print(FSRvoltage); Serial1.print(",");
+  FSRreading = analogRead(pin);
+  float estimate = FSRKalmanFilter.updateEstimate(FSRreading); // Filter FSR using Kalman Filter
+  //FSRvoltage = (double(FSRreading) / 4095.0) * 3.3;          // Convert from reading to voltage out of FSR circuit
+  //RFSR = Rpulldown * ((3.3 - FSRreading) / FSRreading);      // Calculate RFSR needed for force
+  //GFSR = 1/RFSR;                                             // Calculate the conductance of the FSR AKA 1/RFSR
+  //force = 64499.2 * GFSR;                                    // Slope taken from rough estimates from the datasheet graph
+  force = ((-26064) / estimate) + 71.6309;
+  
+  //Serial.print(FSRvoltage); Serial.print(",");
   //Serial1.print(RFSR); Serial1.print(",");
   //Serial1.print(GFSR); Serial1.print(",");
-  Serial1.print(force); Serial1.print(",");
-  Serial1.print(estimate); Serial1.print(",");
+  //Serial.print(estimate); Serial.print(",");
+  Serial.print(force); Serial.print(",");
   return(force);
 }
 
@@ -181,16 +187,19 @@ double HEROGlove::readpositionfrompin(int pin){
   return predictedposition;
 }
 
-// Current reading and motor force conversion function (MAYBE FIND THE RELATIONSHIP EXPERIMENTALLY)
+// Current reading and motor force conversion function
 double HEROGlove::currenttomotorforce(int pin){
-  float sensorreading = analogRead(pin);              // Raw sensor reading
-  float voltage = (double(sensorreading)/4095.0)*3.3; // Use l3.3 since this is the reference voltage to the circuit (from the 3.3V)
-  float current = (voltage + 0.01);                   // Calcuate current using known relationship on datasheet in Amps add the 0.01 offset noticed in experimentation
-  motorforce = current * torquecoefficient;
+  float sensorreading = analogRead(pin);                              // Raw sensor reading
+  float estimate = CurrentKalmanFilter.updateEstimate(sensorreading); // Filter current sensor reading using Kalman filter
+  // float voltage = (double(sensorreading)/4095.0)*3.3;              // Use l3.3 since this is the reference voltage to the circuit (from the 3.3V)
+  // float current = (voltage + 0.01);                                // Calcuate current using known relationship on datasheet in Amps add the 0.01 offset noticed in experimentation
+  //float current = 0.0455 * sensorreading - 2.6963;    
+  motorforce = 0.0455 * estimate - 2.6963;                            // Linear fit based on trials and MATLAB (fits current to force)
 
   // Print data
-  Serial1.print(current, 4); Serial1.print(","); // Print with 4 point precision
-  //Serial1.print(motorforce); Serial1.print(",");
+  //Serial.print(current, 4); Serial.print(","); // Print with 4 point precision
+  //Serial.print(estimate); Serial.print(",");
+  Serial.print(motorforce); Serial.print(",");
   return(motorforce);
 }
 
@@ -198,16 +207,16 @@ double HEROGlove::currenttomotorforce(int pin){
 void HEROGlove::controlledgrip(int index, int pin){
   input = this->fsrforce(index);               // Raw value as input
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
-  //motorforce = currenttomotorforce(pin);
+  motorforce = currenttomotorforce(pin);
   
   myPIDFlex.SetTunings(Kp, Ki, Kd);
   myPIDFlex.Compute();
-  //myservoflex.writeMicroseconds(outputflex);
+  myservoflex.writeMicroseconds(outputflex);
 
   // Print data for collection
   //Serial1.print(outputflex); Serial1.print(",");   // Print flex servo position
   //Serial1.print(input); Serial1.print(",");        // Print filtered fsr value
-  Serial1.println(setpoint); //Serial.print(",");  // Print setpoint value
+  Serial.println(setpoint); //Serial.print(",");  // Print setpoint value
 }
 
 // Collecting data to build a system ID curve

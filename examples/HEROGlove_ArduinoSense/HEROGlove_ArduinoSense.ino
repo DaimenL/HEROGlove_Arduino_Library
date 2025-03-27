@@ -1,5 +1,4 @@
 // Created By Daimen Landori-Hoffmann
-  // Add button functionality into the library
 
 #include <HEROGlove_Arduino_Library.h>
 #include <math.h>
@@ -37,8 +36,8 @@ void setup(){
   Serial.begin(115200);
 
   // Set up motors, fsrs, and PIDs
-  heroGlove.setupall(A4, A0, D3,         // Motor and button pins
-                      100.0, 0.0, 0.0, // Gains
+  heroGlove.setupall(A1, A0, D3,         // Motor and button pins
+                      183, 51, 45, // Gains
                       2000, 1000);       // Max and min output for PIDs
   
   heroGlove.timeoutsize(timeoutwindow);  // Window before accepting new motion input  
@@ -66,24 +65,25 @@ void loop(){
 
   // Check for motion and timeout
   if(heroGlove.checkmotion() == true) {
-    if(heroGlove.getFingerPosition() == HEROGlove::RELAX || heroGlove.getFingerPosition() == HEROGlove::FLEX || heroGlove.getFingerPosition() == HEROGlove::CONTROL){
+    if(heroGlove.getFingerPosition() == HEROGlove::RELAX || heroGlove.getFingerPosition() == HEROGlove::FLEX){
       heroGlove.movemotors(HEROGlove::EXTEND);  
     }
-    else if (heroGlove.getFingerPosition() == HEROGlove::EXTEND) {   
-      heroGlove.movemotors(HEROGlove::CONTROL);                   
+    else if(heroGlove.getFingerPosition() == HEROGlove::EXTEND) {   
+      heroGlove.movemotors(HEROGlove::CONTROL);
+
     }
-    // else if (heroGlove.getFingerPosition() == HEROGlove::EXTEND) {   
-    //   heroGlove.movemotors(HEROGlove::FLEX);                   
-    // }
+    else if(heroGlove.getFingerPosition() == HEROGlove::CONTROL) {
+      heroGlove.movemotors(HEROGlove::RELAX);
+    }
     heroGlove.timeoutsize(timeoutwindow); // Reset timeout after moving
   }
   if(heroGlove.getFingerPosition() == HEROGlove::CONTROL){
-    if (Serial.available() > 0) {
-      String command = Serial.readStringUntil('\n'); // Read the command from the serial port
+    if (Serial1.available() > 0) {
+      String command = Serial1.readStringUntil('\n'); // Read the command from the serial port
       heroGlove.updatesetpoint(command);
-      Serial.println();
+      Serial1.println();
     }
-    heroGlove.controlledgrip(0);
+   heroGlove.controlledgrip(0,A7);
   }
 
   loopendtime = millis();

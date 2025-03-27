@@ -46,14 +46,14 @@ public:
     int getFSRPins(int index);
 
     // Member variables - Status
-    static const int EXTEND = 0;    // Extend mode
-    static const int FLEX = 1;      // Flex mode
-    static const int RELAX = 3;     // Relax mode
-    static const int CONTROL = 2;   // Control mode
-    static const int SETUP = 4;     // Setup State   
+    static const int EXTEND = 0;    // Extend mode (White)
+    static const int FLEX = 1;      // Flex mode (Yellow)
+    static const int RELAX = 3;     // Relax mode (Green)
+    static const int CONTROL = 2;   // Control mode (Blue)
+    static const int SETUP = 4;     // Setup State (Magenta)
     static const int empty2 = 5;
     static const int empty3 = 6;
-    static const int LOCK = 7;      // Locked mode
+    static const int LOCK = 7;      // Locked mode (Red)
   
     // Serial mode - Uncomment the Serial being used
     // #define SERIAL_MODE Serial1 //RX TX Serial Connection
@@ -99,6 +99,7 @@ public:
     double filteredcurrent, current, motorforce;
     double torquecoefficient = 0.25;
     SimpleKalmanFilter FSRKalmanFilter;
+    SimpleKalmanFilter CurrentKalmanFilter;
 
     // Data collection variables
     double rawinput, filteredinput;
