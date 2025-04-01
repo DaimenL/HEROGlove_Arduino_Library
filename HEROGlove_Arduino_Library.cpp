@@ -1,24 +1,29 @@
 #include "HEROGlove_Arduino_Library.h"
 
-// Next steps and imporovements
-  // Add button functionality to  library
-  // Improve lights to track when lock is on/off and produce previous state
-  // Get back into relaxed mode without resetting the arduino
-  // setup CV stuff to library
-  // Get proper control of BOTH actuators (consider MISO System)
-  // Do proper gain scheduling for control system
-  // Depth camera to predict object based on proximity
-  // Multiple FSR to check each other?
-  // Include a screen on V2 or V3 of the PCB for debugging/ user communication
-  // Driver for linear actuators for PCB V2
-  // Step Down converter for PCB V2
-  // Find a way to work in the timer to get consistent readings every X milliseconds
-  // Try to collect IMU data consistently to send along to be analyzed be ML to classify fatigue
+/*
+Next steps and imporovements
+  Code
+    Add button functionality to  library
+    Setup CV stuff to library
+    Find a way to work in the timer to get consistent readings every X milliseconds
+    Get proper control of BOTH actuators (consider MISO System) (Might not need to. Switching to one actuator)
+    Do proper gain scheduling for control system
+    Depth camera to predict object based on proximity
+    Try to collect IMU data consistently to send along to be analyzed be ML to classify fatigue
+  Mech and Elec
+    Driver for linear actuators for PCB V3
+    Multiple FSR to check each other?
+  User
+    Improve lights to track when lock is on/off and produce previous state  
+    Include a screen on V2 or V3 of the PCB for debugging/ user communication (Daniel is looking into this)
 
-  // CURRENTLY:
-    // LEDs are not working correctly (Setup is wrong colour, indexing of states is wrong?)
-    // Cannot go from control mode to relaxed mode
-    // Robot vs Human effort is not working as expected.
+CURRENTLY:
+  LEDs are not working correctly (Setup is wrong colour, indexing of states is wrong?)
+  Robot vs Human effort is not working as expected.
+  To do the progressive overload, you need a usersetpoint and systemsetpoint to be able to vary the grip of the glove
+    while keeping the grip of the system (glove and human) the same
+
+*/
 
 // Constructor
 HEROGlove::HEROGlove()
@@ -37,11 +42,11 @@ HEROGlove::HEROGlove()
 
 // Setting up everything
 void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin) {
-  this->setFingerPosition(SETUP); // Set finger position
+  this->setFingerPosition(SETUP);                    // Set finger position to SETUP mode
   this->setupfilters();                              // Set up FSRs and filters with object
   analogReadResolution(12);                          // Increase resolution of the ADC from the standard 10 bits
   tarevalue = this->setuptare(0);                    // Set up the Tare function to zero the FSR readings
-  Serial.print(tarevalue);
+  Serial.print(tarevalue);                           // Print value for debugging
   this->setuppids(kp, ki, kd, outputmax, outputmin); // Set up PIDs with object
   IMU.begin();                                       // Begin IMU with object
   this->setupservos(servoFlexPin, servoExtendPin);   // Set up servos with object
@@ -54,7 +59,7 @@ void HEROGlove::setupservos(int servoFlexPin, int servoExtendPin){
   this->movemotors(RELAX);
 }
 
-// Setting up filters
+// Setting up filters (I don't think this is needed since we are using only 1 FSR sensor for now)
 void HEROGlove::setupfilters(){
   int FSRpins [] = {A7, A6, A5, A3, A2}; // FSR Pins
   for (int i =0; i < numfsrs; i++){
@@ -205,10 +210,10 @@ double HEROGlove::currenttomotorforce(int pin){
 
 // Controlled gripping function
 void HEROGlove::controlledgrip(int index, int pin){
-  input = this->fsrforce(index);               // Raw value as input
+  input = this->fsrforce(index);               // Filtered value as input
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
-  motorforce = currenttomotorforce(pin);
   
+  // Control moves
   myPIDFlex.SetTunings(Kp, Ki, Kd);
   myPIDFlex.Compute();
   myservoflex.writeMicroseconds(outputflex);
@@ -275,6 +280,27 @@ void HEROGlove::controlperformancecollection(int index, int pin){
   Serial1.println(setpoint);                            // Print setpoint
 }
 
+// Changing setpoint of current while maintaining setpoint for system
+void HEROGlove::progressiveoverload(int index, int pin, int systemset){
+  systemset = setpoint + systemset; // Add systemset to the setpoint to get the new overall setpoint for system
+
+  systemforce = this->fsrforce(index);         // Filtered FSR value as the overall force
+  myservoextend.writeMicroseconds(maxretract); // Extension servo is always retracted for thi
+  input = currenttomotorforce(pin);            // Get the motor force as input to the control system
+  double humanforce = systemforce - input;     // Calculated force of the human
+
+  // Control moves
+  myPIDFlex.SetTunings(Kp, Ki, Kd);
+  myPIDFlex.Compute();
+  myservoflex.writeMicroseconds(outputflex);
+
+  // Print data
+  Serial.print(input); Serial.print(","); 
+  Serial.print(motorforce); Serial.print(","); 
+  Serial.print(humanforce); Serial.print(","); 
+  Serial.print(systemset); Serial.print(","); 
+  Serial.println(setpoint); 
+}
 
 // Update setpoint function
 double HEROGlove::updatesetpoint(String object){

@@ -5,7 +5,7 @@
 #include "Servo.h"                 // Library to control linear actuators
 #include <1euroFilter.h>           // Filter Library
 #include "PID_v1.h"                // Library to use PIDs
-#include "SimpleKalmanFilter.h"      // Library for Kalman Filter
+#include "SimpleKalmanFilter.h"    // Library for Kalman Filter
 
 class HEROGlove {
 public:
@@ -32,6 +32,7 @@ public:
     double updatesetpoint(String object);
     double predictposition(double reading);
     double readpositionfrompin(int pin);
+    void progressiveoverload(int index, int pin, int systemset);
 
     // Data collection functions
     void sensorcomparison(int index);
@@ -81,6 +82,7 @@ public:
     int taresamples;  // Number of samples used
     double FSRreading, FSRvoltage, RFSR, GFSR, force;
     double Rpulldown = 5080;
+    double systemforce;
 
     // Member variables - Position
     double readposition;
