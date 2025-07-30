@@ -33,6 +33,7 @@ void checkbutton(){
 //******************** Setup *******************
 void setup(){
   Serial.begin(115200); // Set up Serial Monitor
+  Serial.println("FSR Force \tMotor Force \tHuman Force \tSystem setpoint \tMotor Setpoint");
 
   // Set up motors, fsrs, and PIDs
   heroGlove.setupall(A1, A0, D3,    // Motor and button pins

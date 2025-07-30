@@ -38,7 +38,7 @@ public:
     void sensorcomparison(int index);
     void feedbackcollection(int pin, int position);
     void systemIDcollection(int index, int pin);
-    void controlperformancecollection(int index, int pin);
+    void controlperformancecollection(int index, int position);
     
     // Getters (Get the values)
     int getFingerPosition();
