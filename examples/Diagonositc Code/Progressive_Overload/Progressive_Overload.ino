@@ -3,12 +3,12 @@
 #include <HEROGlove_Arduino_Library.h>
 #include <math.h>
 
-HEROGlove heroGlove;
+HEROGlove heroGlove;                // Created HEROGlove object
 unsigned long timeoutwindow = 1000; // for debouncing state changing
 const int debouncewindow = 50;      // for debouncing button
 
 // Button implementation
-const int BUTTON_PIN = 3; //input pin for button
+const int BUTTON_PIN = 3;      //input pin for button
 const int BUTTON_POS = 4;
 const int BUTTON_NEG = 2;
 bool volatile lock = false;    //lock state
@@ -63,24 +63,22 @@ void loop(){
       return; // Skip the rest of the loop
     }
 
-  // Check for motion and timeout
+  // Check for motion and timeout (skip right to CONTROL mode)
   if(heroGlove.checkmotion() == true) {
-    if(heroGlove.getFingerPosition() == HEROGlove::RELAX || heroGlove.getFingerPosition() == HEROGlove::FLEX){
-      heroGlove.movemotors(HEROGlove::EXTEND);  
-    }
-    else if(heroGlove.getFingerPosition() == HEROGlove::EXTEND) {   
-      heroGlove.movemotors(HEROGlove::CONTROL);
+    if(heroGlove.getFingerPosition() == HEROGlove::RELAX){
+      heroGlove.movemotors(HEROGlove::CONTROL);  
     }
     else if(heroGlove.getFingerPosition() == HEROGlove::CONTROL) {
       heroGlove.movemotors(HEROGlove::RELAX);
     }
     heroGlove.timeoutsize(timeoutwindow); // Reset timeout after moving
   }
+
   if(heroGlove.getFingerPosition() == HEROGlove::CONTROL){
     if (Serial1.available() > 0) {
       String command = Serial1.readStringUntil('\n'); // Read the command from the serial port
       heroGlove.updatesetpoint(command);
-      Serial1.println();
+      Serial1.println();                              // Clear the reading from the serial port
     }
   
   // Actual code
@@ -92,3 +90,9 @@ void loop(){
     delayMicroseconds(targetduration - loopduration);
   }
 }
+
+// The system should have a setpoint overall and there should be a setpoint for just the glove
+  // Then using the FSR to measure the full force of the system
+  // Current sensor measures force of the motor
+  // Knowing the relationship between current and force, we control the motor by giving it its own force set point
+  // User is responsible for the rest of the force and that can be measured with simple math (FSR-Current sensor = User)

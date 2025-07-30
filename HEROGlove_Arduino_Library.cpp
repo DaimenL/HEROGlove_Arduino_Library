@@ -12,8 +12,10 @@ Next steps and imporovements
     Depth camera to predict object based on proximity
     Try to collect IMU data consistently to send along to be analyzed be ML to classify fatigue
     Investigate slippage vs assigning a setpoint for each object
+    Mode selection should be a function in this library where the arguments taken are the motion limit taken automatically for each user
   Mech and Elec
     Driver for linear actuators for PCB V3
+    Include current sensor in PCB V3
     Multiple FSR to check each other?
   User
     Improve lights to track when lock is on/off and produce previous state  
@@ -26,7 +28,6 @@ CURRENTLY:
     while keeping the grip of the system (glove and human) the same
 
 TO DO
-  Collect the FSR data without Kalman and with Kalman filter for image
   Open loop tests with Kalman filter
 */
 
@@ -37,9 +38,9 @@ HEROGlove::HEROGlove()
     numfsrs(5),
 
     input(0), outputflex(0), outputextend(0), setpoint(30),
-    Kp(60), Ki(40), Kd(20), outputmax(maxextend), outputmin(maxretract),
-    myPIDFlex(&input, &outputflex, &setpoint, Kp, Ki, Kd, DIRECT),
-    myPIDExtend(&input, &outputextend, &setpoint, Kp, Ki, Kd, REVERSE),
+    Kp_Grip(60), Ki_Grip(40), Kd_Grip(20), outputmax(maxextend), outputmin(maxretract),
+    GripPID(&input, &outputflex, &setpoint, Kp_Grip, Ki_Grip, Kd_Grip, DIRECT),
+    CurrentPID(&input, &outputcurrent, &setpoint, Kp_Current, Ki_Current, Kd_Current, DIRECT),
     FSRKalmanFilter(2.0, 0.1, 1.0), CurrentKalmanFilter(2.0, 0.1, 1.0)
 {
       
@@ -183,20 +184,6 @@ double HEROGlove::fsrforce(int index){
   return(force);
 }
 
-double HEROGlove::predictposition(double reading){
-  if (reading < 0 || reading >= 1024) {
-    return -1; // Return error if reading is out of bounds
-  }
-  predictedposition = (-1.018) * reading + 2064; 
-  return predictedposition;
-}
-
-double HEROGlove::readpositionfrompin(int pin){
-  readposition = analogRead(pin);
-  predictedposition = this->predictposition(readposition);
-  return predictedposition;
-}
-
 // Current reading and motor force conversion function (NEEDS WORK)
 double HEROGlove::currenttomotorforce(int pin){
   float sensorreading = analogRead(pin);                              // Raw sensor reading
@@ -219,8 +206,8 @@ void HEROGlove::controlledgrip(int index, int pin){
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
   
   // Control moves
-  myPIDFlex.SetTunings(Kp, Ki, Kd);
-  myPIDFlex.Compute();
+  GripPID.SetTunings(Kp_Grip, Ki_Grip, Kd_Grip);
+  GripPID.Compute();
   myservoflex.writeMicroseconds(outputflex);
 
   // Print data for collection
@@ -254,19 +241,7 @@ void HEROGlove::sensorcomparison(int index){
   Serial1.println(millis());                        // Time stamp 3
 }
 
-// Collecting data to compare the commanded actuator position and the reading from the feedback pin
-void HEROGlove::feedbackcollection(int pin, int position){
-  for(int i = maxretract; i <= position; i++){
-    myservoflex.writeMicroseconds(i);
-    delay(100);
-
-    feedbackposition = analogRead(pin);
-    Serial1.print(millis()); Serial1.print(","); // Time stamp
-    Serial1.print(i); Serial1.print(",");        // Commanded position
-    Serial1.println(feedbackposition);          // Feedback pin reading
-  }
-}
-
+// Records the way the controller behaves
 void HEROGlove::controlperformancecollection(int index, int pin){
   myservoextend.writeMicroseconds(maxretract); // Extension servo always in max retraction for control
 
@@ -276,8 +251,8 @@ void HEROGlove::controlperformancecollection(int index, int pin){
   Serial1.print(rawinput); Serial1.print(",");         // Print raw FSR reading
   Serial1.print(input - setpoint); Serial1.print(","); // Print error
   
-  myPIDFlex.SetTunings(Kp, Ki, Kd);          // Assign gains based on gains in arduino sketch
-  myPIDFlex.Compute();                       // Compute new commanded position
+  GripPID.SetTunings(Kp_Grip, Ki_Grip, Kd_Grip);          // Assign gains based on gains in arduino sketch
+  GripPID.Compute();                       // Compute new commanded position
   myservoflex.writeMicroseconds(floor(outputflex)); // Extend/retract actuator to new position
   
   Serial1.print(floor(outputflex)); Serial1.print(","); // Print flex servo position
@@ -295,8 +270,8 @@ void HEROGlove::progressiveoverload(int index, int pin, int systemset){
   double humanforce = systemforce - input;     // Calculated force of the human
 
   // Control moves
-  myPIDFlex.SetTunings(Kp, Ki, Kd);
-  myPIDFlex.Compute();
+  GripPID.SetTunings(Kp_Grip, Ki_Grip, Kd_Grip);
+  GripPID.Compute();
   myservoflex.writeMicroseconds(outputflex);
 
   // Print data
@@ -375,4 +350,31 @@ int HEROGlove::getFSRPins(int index) {
     return FSRpins[index];
   }
   return -1; // Return an invalid pin number if the index is out of bounds
+}
+
+
+// OLD FUNCTIONS WHICH SERVE NO MORE USE DURING MY THESIS
+// Collecting data to compare the commanded actuator position and the reading from the feedback pin
+void HEROGlove::feedbackcollection(int pin, int position){
+  for(int i = maxretract; i <= position; i++){
+    myservoflex.writeMicroseconds(i);
+    delay(100);
+
+    feedbackposition = analogRead(pin);
+    Serial1.print(millis()); Serial1.print(","); // Time stamp
+    Serial1.print(i); Serial1.print(",");        // Commanded position
+    Serial1.println(feedbackposition);          // Feedback pin reading
+  }
+}
+double HEROGlove::readpositionfrompin(int pin){
+  readposition = analogRead(pin);
+  predictedposition = this->predictposition(readposition);
+  return predictedposition;
+}
+double HEROGlove::predictposition(double reading){
+  if (reading < 0 || reading >= 1024) {
+    return -1; // Return error if reading is out of bounds
+  }
+  predictedposition = (-1.018) * reading + 2064; 
+  return predictedposition;
 }

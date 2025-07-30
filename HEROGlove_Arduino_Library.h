@@ -3,7 +3,6 @@
 
 #include "Arduino_BMI270_BMM150.h" // Library to use the onboard IMU
 #include "Servo.h"                 // Library to control linear actuators
-#include <1euroFilter.h>           // Filter Library
 #include "PID_v1.h"                // Library to use PIDs
 #include "SimpleKalmanFilter.h"    // Library for Kalman Filter
 
@@ -56,7 +55,7 @@ public:
     static const int empty3 = 6;
     static const int LOCK = 7;      // Locked mode (Red)
   
-    // Serial mode - Uncomment the Serial being used
+    // Serial mode - Uncomment the Serial being used (Does not function)
     // #define SERIAL_MODE Serial1 //RX TX Serial Connection
     // #define SERIAL_MODE Serial  // USB Serial Connection
 
@@ -82,26 +81,32 @@ public:
     int taresamples;  // Number of samples used
     double FSRreading, FSRvoltage, RFSR, GFSR, force;
     double Rpulldown = 5080;
-    double systemforce;
+    SimpleKalmanFilter FSRKalmanFilter;
 
     // Member variables - Position
     double readposition;
     double predictedposition;
 
     // Member variables - PID (THIS NEEDS TO BE REWORKED)
-    double Kp, Ki, Kd; 
-    double input, outputflex, outputextend;
+    double Kp_Grip, Ki_Grip, Kd_Grip; 
+    double inputgrip, outputgrip;
     const double outputmax, outputmin;
     double setpoint;                        
-    PID myPIDFlex;
-    PID myPIDExtend;
+    PID GripPID;
     const double threshold = 0.5;
 
     // Member variables - Current sensor
     double filteredcurrent, current, motorforce;
     double torquecoefficient = 0.25;
-    SimpleKalmanFilter FSRKalmanFilter;
     SimpleKalmanFilter CurrentKalmanFilter;
+
+    // Member variables - Porgressive Overload
+    double Kp_Current, Ki_Current, Kd_Current; 
+    double inputcurrent, outputcurrent;
+    
+    double systemforce;
+    PID CurrentPID;
+
 
     // Data collection variables
     double rawinput, filteredinput;
