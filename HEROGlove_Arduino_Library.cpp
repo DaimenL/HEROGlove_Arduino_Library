@@ -33,27 +33,22 @@ TO DO
 
 // Constructor
 HEROGlove::HEROGlove()
-  : maxextend(2000), maxretract(1000), 
-    fingerposition(SETUP), timeoutend(1000), timeout(false),
-    numfsrs(5),
+  : gripPID(60.0, 40.0, 20.0, 30, 1000, 2000),
+    currentPID(60.0, 40.0, 20.0, 30, 1000, 2000),
+    fsrFilter(2.0, 0.1, 1.0),
+    currentFilter(2.0, 0.1, 1.0)
 
-    input(0), outputflex(0), outputextend(0), setpoint(30),
-    Kp_Grip(60), Ki_Grip(40), Kd_Grip(20), outputmax(maxextend), outputmin(maxretract),
-    GripPID(&input, &outputflex, &setpoint, Kp_Grip, Ki_Grip, Kd_Grip, DIRECT),
-    CurrentPID(&input, &outputcurrent, &setpoint, Kp_Current, Ki_Current, Kd_Current, DIRECT),
-    FSRKalmanFilter(2.0, 0.1, 1.0), CurrentKalmanFilter(2.0, 0.1, 1.0)
+    fingerposition(SETUP), timeoutend(1000), timeout(false),
 {
       
 }
 
 // Setting up everything
-void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin, double kp, double ki, double kd, double outputmax, double outputmin) {
+void HEROGlove::setupall(int servoFlexPin, int servoExtendPin, int buttonPin) {
   this->setFingerPosition(SETUP);                    // Set finger position to SETUP mode
-  this->setupfilters();                              // Set up FSRs and filters with object
   analogReadResolution(12);                          // Increase resolution of the ADC from the standard 10 bits
   tarevalue = this->setuptare(0);                    // Set up the Tare function to zero the FSR readings
-  Serial1.print(tarevalue);                           // Print value for debugging
-  this->setuppids(kp, ki, kd, outputmax, outputmin); // Set up PIDs with object
+  Serial1.print(tarevalue);                          // Print value for debugging
   IMU.begin();                                       // Begin IMU with object
   this->setupservos(servoFlexPin, servoExtendPin);   // Set up servos with object
 }
@@ -65,20 +60,8 @@ void HEROGlove::setupservos(int servoFlexPin, int servoExtendPin){
   this->movemotors(RELAX);
 }
 
-// Setting up filters (I don't think this is needed since we are using only 1 FSR sensor for now)
-void HEROGlove::setupfilters(){
-  int FSRpins [] = {A7, A6, A5, A3, A2}; // FSR Pins
-  for (int i =0; i < numfsrs; i++){
-    this->FSRpins[i] = FSRpins[i]; // Assign FSR pins to class variable
-  }
-}
-
 // Setting up FSR zeroing
-double HEROGlove::setuptare(int index){
-  if (index < 0 || index >= numfsrs) {
-    return -1; // Return error if index is out of bounds
-  }
-  int pin = this->FSRpins[index]; // Get the corresponding FSR pin
+double HEROGlove::setuptare(int pin){
   tarevalue = 0;
   
   // Collect 10 readings to get the value to tare
@@ -228,17 +211,6 @@ void HEROGlove::systemIDcollection(int index, int position){
   //Serial1.print(millis()); Serial1.print(",");      // Print timestamp 
   //Serial1.print(feedbackposition); Serial1.print(","); // Print feedback position position
   //Serial1.print(input); Serial1.print(",");         // Print FSR value
-}
-
-// Collecting data to compare raw vs filtered FSR readings
-void HEROGlove::sensorcomparison(int index){
-  input = this->fsrforce(index);
-
-  Serial1.print(millis()); Serial1.print(",");      // Time stamp 1
-  Serial1.print(rawinput);  Serial1.print(",");     // Raw FSR reading
-  Serial1.print(millis()); Serial1.print(",");      // Time stamp 2
-  Serial1.print(filteredinput); Serial1.print(","); // Filtered FSR reading
-  Serial1.println(millis());                        // Time stamp 3
 }
 
 // Records the way the controller behaves

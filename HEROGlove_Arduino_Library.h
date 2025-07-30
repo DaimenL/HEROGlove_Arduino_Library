@@ -1,10 +1,31 @@
 #ifndef HEROGlove_Arduino_Library_H
 #define HEROGlove_Arduino_Library_H
 
+
+// Include libraries
 #include "Arduino_BMI270_BMM150.h" // Library to use the onboard IMU
 #include "Servo.h"                 // Library to control linear actuators
 #include "PID_v1.h"                // Library to use PIDs
 #include "SimpleKalmanFilter.h"    // Library for Kalman Filter
+#include "Wire.h"
+#include "Adafruit_INA219.h"
+
+// Include other classes
+#include "PIDController.h"  // Include header of the PID controller class
+#include "FilteredSensor.h" // Include header of the filtered sensor class
+
+
+// Status indicators
+#define EXTEND 0;    // Extend mode (White)
+#define FLEX 1;      // Flex mode (Yellow)
+#define RELAX 3;     // Relax mode (Green)
+#define CONTROL 2;   // Control mode (Blue)
+#define SETUP 4;     // Setup State (Magenta)
+#define empty2 5;
+#define empty3 6;
+#define LOCK 7;      // Locked mode (Red)
+
+
 
 class HEROGlove {
 public:
@@ -45,16 +66,6 @@ public:
     unsigned long getTimeoutEnd();
     int getFSRPins(int index);
 
-    // Member variables - Status
-    static const int EXTEND = 0;    // Extend mode (White)
-    static const int FLEX = 1;      // Flex mode (Yellow)
-    static const int RELAX = 3;     // Relax mode (Green)
-    static const int CONTROL = 2;   // Control mode (Blue)
-    static const int SETUP = 4;     // Setup State (Magenta)
-    static const int empty2 = 5;
-    static const int empty3 = 6;
-    static const int LOCK = 7;      // Locked mode (Red)
-  
     // Serial mode - Uncomment the Serial being used (Does not function)
     // #define SERIAL_MODE Serial1 //RX TX Serial Connection
     // #define SERIAL_MODE Serial  // USB Serial Connection
@@ -70,8 +81,9 @@ public:
     int fingerposition;              // Finger position tracker
     unsigned long timeoutend;        // Time when inputs are accepted again
     bool timeout;
-    Servo myservoflex;               // Create servo object to control flexion
-    Servo myservoextend;             // Create servo object to control extension
+    Servo myservoflex;            // Create servo object to control flexion
+    Servo myservoextend;          // Create servo object to control extension
+
 
     // Member variables - FSR and filters
     int numfsrs;
@@ -81,37 +93,34 @@ public:
     int taresamples;  // Number of samples used
     double FSRreading, FSRvoltage, RFSR, GFSR, force;
     double Rpulldown = 5080;
-    SimpleKalmanFilter FSRKalmanFilter;
 
     // Member variables - Position
     double readposition;
     double predictedposition;
 
     // Member variables - PID (THIS NEEDS TO BE REWORKED)
-    double Kp_Grip, Ki_Grip, Kd_Grip; 
-    double inputgrip, outputgrip;
-    const double outputmax, outputmin;
-    double setpoint;                        
-    PID GripPID;
     const double threshold = 0.5;
 
     // Member variables - Current sensor
     double filteredcurrent, current, motorforce;
     double torquecoefficient = 0.25;
-    SimpleKalmanFilter CurrentKalmanFilter;
 
     // Member variables - Porgressive Overload
     double Kp_Current, Ki_Current, Kd_Current; 
     double inputcurrent, outputcurrent;
     
     double systemforce;
-    PID CurrentPID;
-
 
     // Data collection variables
     double rawinput, filteredinput;
     double feedbackposition;
+
 private:
+    PIDController gripPID;        // PID for gripping 
+    PIDController currentPID;     // PID for current
+    FilteredSensor fsrFilter;     // Filter for FSR sensor
+    FilteredSensor currentFilter; // Filter for current sensor
+    Adafruit_INA219 ina219;       // Current sensor object
 
 };
 
