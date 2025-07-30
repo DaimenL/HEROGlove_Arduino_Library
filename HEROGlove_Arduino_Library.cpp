@@ -166,21 +166,21 @@ double HEROGlove::fsrforce(int index){
   int pin = this->FSRpins[index];             // Get the corresponding FSR pin
 
   // ADC conveter to force using known values and relationships
-  FSRreading = analogRead(pin);
+  FSRreading = analogRead(pin) - tarevalue;
   float estimate = FSRKalmanFilter.updateEstimate(FSRreading); // Filter FSR using Kalman Filter
-  //FSRvoltage = (double(FSRreading) / 4095.0) * 3.3;          // Convert from reading to voltage out of FSR circuit
-  //RFSR = Rpulldown * ((3.3 - FSRreading) / FSRreading);      // Calculate RFSR needed for force
-  //GFSR = 1/RFSR;                                             // Calculate the conductance of the FSR AKA 1/RFSR
-  //force = 64499.2 * GFSR;                                    // Slope taken from rough estimates from the datasheet graph
+  // FSRvoltage = (double(FSRreading) / 4095.0) * 3.3;         // Convert from reading to voltage out of FSR circuit
+  // RFSR = Rpulldown * ((3.3 - FSRreading) / FSRreading);     // Calculate RFSR needed for force
+  // GFSR = 1/RFSR;                                            // Calculate the conductance of the FSR AKA 1/RFSR
+  // force = 64499.2 * GFSR;                                   // Slope taken from rough estimates from the datasheet graph
 
   force =  0.0000006*pow(estimate,3) - 0.0004*pow(estimate,2) + 0.129*estimate - 0.7518;
 
   //Serial1.print(FSRvoltage); Serial1.print(",");
   //Serial1.print(RFSR); Serial1.print(",");
   //Serial1.print(GFSR); Serial1.print(",");
-  //Serial1.print(estimate); Serial1.print(",");
+  Serial1.print(estimate); Serial1.print(",");
   Serial1.println(force); //Serial1.print(",");
-  return(val);
+  return(force);
 }
 
 double HEROGlove::predictposition(double reading){

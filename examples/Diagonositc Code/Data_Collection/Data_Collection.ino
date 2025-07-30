@@ -1,10 +1,4 @@
 // Code to be used only to tune PID parameters (Requires Library)
-
-// Tick the actuator up until the touchpoint is reached
-// pause
-// begin recording FSR, Raw FSR, Actuator position
-  // Actuator position is recorded as current signal - touchpoint
-
 #include <HEROGlove_Arduino_Library.h>
 #include <math.h>
 
@@ -12,7 +6,7 @@ Servo extendservo;
 Servo flexservo;
 int flexposition = 1000;
 
-// FSR and Filer
+// FSR and Filter
 const int FSR_sig = A7;      // FSR Pin is pin A7
 double fsr_kalman;
 double fsr_raw;

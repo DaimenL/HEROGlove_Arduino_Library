@@ -1,5 +1,4 @@
 // Code to be used only to tune PID parameters (Requires Library)
-
 #include <HEROGlove_Arduino_Library.h>
 #include <math.h>
 
@@ -11,13 +10,9 @@ const int potpin = A1;
 int potValue;
 int outputValue;
 
-// FSR and Filer
-static OneEuroFilter f;      // Initialize a single filter object
-unsigned long start_time;    // time to be used for the filter
-const uint16_t samples = 32; //This value MUST ALWAYS be a power of 2
+// FSR and Filter
 const int FSR_sig = A7;      // FSR Pin is pin A7
 double fsr_kalman;
-double fsr_euro;
 
 double setpoint = 0.20;
 
@@ -47,8 +42,6 @@ void setup(){
 
   // FSR and Filters
   start_time=micros();
-  f.setMinCutoff(0.1); // THIS IS THE VALUE FOR 1 FSR DO NOT CHANGE THIS COMMENTED LINE
-  f.setBeta(0.001);
 
   //button implementation
   pinMode(BUTTON_NEG, OUTPUT);
@@ -70,14 +63,12 @@ void loop(){
   potValue = analogRead(potpin);
   outputValue = map(potValue, 160, 1023, 1700, 2000);
   movemotors(outputValue);
-  fsr_euro = eurofilter_FSR(A7);
   //fsr_kalman = kalmanfilter_FSR(A7);
 
   // Print all data
   //Serial.print(outputValue); Serial.print(',');        // flex set position
   //Serial.print(3000 - outputValue); Serial.print(','); // extension set position
   //Serial.print(fsr_kalman); Serial.print(',');         // kalman output
-  Serial.print(fsr_euro); Serial.print(',');           // euro output
   Serial.println(setpoint); //Serial.print(',');           // setpoint
 }
 
@@ -93,12 +84,6 @@ void relaxmotors(){
 }
 
 //************** FSR Filtering functions ******************************
-double eurofilter_FSR(int pin){
-  float elapsed_time = 1E-6 * (micros() - start_time); // in seconds
-  float filtered_FSR_Val = f.filter(float(analogRead(pin)), elapsed_time);
-  return filtered_FSR_Val;
-}
-
 double kalmanfilter_FSR(int pin){
   double U = analogRead(pin);      // Read the corrresponding FSR reading
   //double U = reading;
