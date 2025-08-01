@@ -1,0 +1,74 @@
+#ifndef HEROGlove_H
+#define HEROGlove_H
+
+#include "Arduino_BMI270_BMM150.h" // Library to use the onboard IMU
+#include "Adafruit_INA219.h"       // Library to use INA 219 current sensor
+#include "Wire.h"                  // Library to use I^2C communication
+
+// Include defined classes
+#include "StatusLED.h"
+#include "KalmanFilter.h"
+#include "ServoMotor.h"
+
+class HEROGlove {
+public:
+    HEROGlove(); // Our constructor
+
+    // Member variables - Status
+    static const int RELAX = 0;   // Extend mode (White)
+    static const int EXTEND = 1;  // Flex mode (Yellow)
+    static const int CONTROL = 2; // Control mode (Blue)
+    static const int FLEX = 3;    // Relax mode (Green)
+    static const int SETUP = 4;   // Setup State (Magenta)
+    static const int empty2 = 5;
+    static const int empty3 = 6;
+    static const int LOCK = 7;    // Locked mode (Red)
+
+    // Setup functions
+    void begin(int timeoutwindow, int flexpin, int extpin);
+    void setupfilters();
+
+    // Motor cycling function
+    bool checkmotion();
+    bool checktimeout();
+    void timeoutsize(int timeoutwindow);
+    void movemotors(int fingerposition);
+    void cyclemode();
+    
+    // Control functions
+    // void checkobject();
+    double fsrforce(int index);
+    double currenttomotorforce();
+    void controlledgrip(int pin);
+    void progressiveoverload();
+    
+    // Getters (Get the values)
+    int getFingerPosition() const;
+    unsigned long getTimeoutEnd() const;
+    int getWindow() const;
+
+    // Setters (Set the values)
+    int setFingerPosition(int position);
+    bool setTimeout(bool timeoutstate);
+    int setWindow(int timeoutwindow);
+    
+    // Member variables - Motors and movement
+    unsigned long timeoutend; // Time when inputs are accepted again
+    bool timeout;
+
+private:
+    // Object/attributes
+    StatusLED statusLED;
+    KalmanFilter fsrFilter;
+    KalmanFilter currentFilter;
+    ServoMotor extendServo;
+    ServoMotor flexServo;
+    Adafruit_INA219 ina219;
+
+    // States and modes
+    int currentmode;    // Related to statusLED and used for cycling modes
+    int fingerposition; // Finger position tracker
+    int window; 
+};
+
+#endif // HEROGlove_H
