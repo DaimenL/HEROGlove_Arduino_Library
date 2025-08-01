@@ -1,9 +1,6 @@
 #ifndef StatusLED_H
 #define StatusLED_H
 
-<<<<<<< Updated upstream
-
-=======
 #include <Arduino.h>
 
 class StatusLED{
@@ -22,6 +19,5 @@ private:
 
     static const int LED_COLOURS[8][3];  
 };
->>>>>>> Stashed changes
 
 #endif // StatusLED_H
