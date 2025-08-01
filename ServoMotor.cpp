@@ -26,8 +26,12 @@ void ServoMotor::update(double feedback){
     servo.writeMicroseconds((int) pwm);
 }
 
-void ServoMotor::setTarget(double target){
-    pid.setSetpoint(target);
+void ServoMotor::setsetpoint(double setpoint){
+    pid.setSetpoint(setpoint);
+}
+
+void ServoMotor::setgains(double kp, double ki, double kd){
+    pid.setTunings(kp, ki, kd);
 }
 
 // Getters

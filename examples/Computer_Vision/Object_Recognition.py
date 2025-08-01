@@ -5,7 +5,6 @@ import time
 
 # NOTES:
 # - Frame rate is slow
-# - Need to have the classification be translated to grip force
 # - Consider implementing handshake to the serial monitor writing and reading
 # - When reading and printing from the arduino, the system becomes exceedingly slow
 
@@ -29,7 +28,12 @@ else:
 
 print(f"output_layers: {output_layers}")
 
-classes = open("coco.names").read().strip().split("\n")
+classes = open("coco.names").read().strip().split("\n") # Load in the classes
+class_to_value = {                                      # Assigning values to the objects to send numbers instead of strings
+    "bottle": 10,
+    "phone": 7,
+    "pen": 4,
+}
 
 # Initialize camera
 cap = cv2.VideoCapture(1)

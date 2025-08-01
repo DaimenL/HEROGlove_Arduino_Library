@@ -40,25 +40,25 @@ HEROGlove::HEROGlove()
 
 // Setting up everything
 void HEROGlove::begin(int timeoutwindow, int flexpin, int extpin) {
-    setFingerPosition(SETUP);               // Set finger position to SETUP mode
-    statusLED.begin();                      // Begin status LED
-    IMU.begin();                            // Begin IMU
-    ina219.begin();                         // Begin INA219 current sensor
-    flexServo.begin(flexpin, 183, 51, 45);  // Begin flexServo with PID
-    extendServo.begin(extpin, 183, 51, 45); // Begin extendServo with PID
-    setupfilters();                         // Begin filters and zero them
-    setWindow(timeoutwindow);               // Set Shake debounce window
-    timeoutsize(getWindow());               // Shake debounce window
-    analogReadResolution(12);               // Increase resolution of the ADC from the standard 10 bits
-    setFingerPosition(RELAX);               // Set finger position to RELAX mode
+  setFingerPosition(SETUP);               // Set finger position to SETUP mode
+  statusLED.begin();                      // Begin status LED
+  IMU.begin();                            // Begin IMU
+  ina219.begin();                         // Begin INA219 current sensor
+  flexServo.begin(flexpin, 183, 51, 45);  // Begin flexServo with PID
+  extendServo.begin(extpin, 183, 51, 45); // Begin extendServo with PID
+  setupfilters();                         // Begin filters and zero them
+  setWindow(timeoutwindow);               // Set Shake debounce window
+  timeoutsize(getWindow());               // Shake debounce window
+  analogReadResolution(12);               // Increase resolution of the ADC from the standard 10 bits
+  setFingerPosition(RELAX);               // Set finger position to RELAX mode
 }
 
 // Setting up filters (FOR THE CURRENT SENSOR MAKE IT NICER. POSSIBLY IN ANOTHER CLASS)
 void HEROGlove::setupfilters(){
-    double currenttare = 0.0;
-    double fsrtare =  fsrFilter.fsrtare(A7); // A7 is the pin used for the HERO Glove Insight
-    Serial.println(fsrtare);
-    Serial.println(currenttare);
+  double currenttare = 0.0;
+  double fsrtare =  fsrFilter.fsrtare(A7); // A7 is the pin used for the HERO Glove Insight
+  Serial.println(fsrtare);
+  Serial.println(currenttare);
 }
 
 // Checking for motion
@@ -96,51 +96,53 @@ void HEROGlove::timeoutsize(int timeoutwindow){
 
 // Finger movement function
 void HEROGlove::movemotors(int fingerposition){
-    if (fingerposition == RELAX){
-        flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
-        extendServo.writeMicroseconds(extendServo.getmax(0));
-    }
-    else if (fingerposition == EXTEND){
-        flexServo.writeMicroseconds(flexServo.getmax(0));        // Extend fingers
-        extendServo.writeMicroseconds(extendServo.getmax(1));
-    }
-    else if (fingerposition == CONTROL){
-        controlledgrip(A7); // find a way to automatically select the pins for the this function or call it in the constructor
-    }
-    else if (fingerposition == FLEX){
-        flexServo.writeMicroseconds(flexServo.getmax(1));        // Flex fingers
-        extendServo.writeMicroseconds(extendServo.getmax(0));
-    }
-    else if (fingerposition == SETUP){
-        flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
-        extendServo.writeMicroseconds(extendServo.getmax(0));
-        
-    }
-    setFingerPosition(fingerposition); // Set finger position
+  if (fingerposition == RELAX){
+    flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
+    extendServo.writeMicroseconds(extendServo.getmax(0));
+  }
+  else if (fingerposition == EXTEND){
+    flexServo.writeMicroseconds(flexServo.getmax(0));        // Extend fingers
+    extendServo.writeMicroseconds(extendServo.getmax(1));
+  }
+  else if (fingerposition == CONTROL){
+    controlledgrip(A7, 183, 51, 45); // find a way to automatically select the pins for the this function or call it in the constructor
+  }
+  else if (fingerposition == FLEX){
+    flexServo.writeMicroseconds(flexServo.getmax(1));        // Flex fingers
+    extendServo.writeMicroseconds(extendServo.getmax(0));
+  }
+  else if (fingerposition == SETUP){
+    flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
+    extendServo.writeMicroseconds(extendServo.getmax(0));   
+  }
+  else if(fingerposition == OVERLOAD){
+    progressiveoverload(A7, 183, 51, 45, 0.30);
+  }
+  setFingerPosition(fingerposition); // Set finger position
 }
 
 // Handles moving the motors and checking for motion etc.
 void HEROGlove::cyclemode(){
-    // Check for lock
-    if(checkmotion() == true){
-        currentmode = (currentmode + 1) % 5;  // Cycle finger modes
-        timeoutsize(getWindow());
-        setFingerPosition(currentmode);
-    }
-    movemotors(getFingerPosition());// Move motors based on mode
+  // Check for lock
+  if(checkmotion() == true){
+    currentmode = (currentmode + 1) % 5;  // Cycle finger modes
+    timeoutsize(getWindow());
+    setFingerPosition(currentmode);
+  }
+  movemotors(getFingerPosition());// Move motors based on mode
 }
 
 // Reading and filtering raw FSR data function
 double HEROGlove::fsrforce(int pin){
-    float fsrreading = analogRead(pin);
-    float estimate = fsrFilter.updateestimate(fsrreading); // Filter FSR using Kalman Filter
-    // float gripforce =  0.0000006*pow(estimate,3) - 0.0004*pow(estimate,2) + 0.129*estimate - 0.7518;
+  float fsrreading = analogRead(pin);
+  float estimate = fsrFilter.updateestimate(fsrreading); // Filter FSR using Kalman Filter
+  // float gripforce =  0.0000006*pow(estimate,3) - 0.0004*pow(estimate,2) + 0.129*estimate - 0.7518;
 
-    Serial.print(fsrreading); Serial.print(",");
-    Serial.print(estimate); Serial.print(",");
-    // Serial.println(gripforce); //Serial1.print(",");
-    // return(gripforce);
-    return(estimate);
+  // Serial.print(fsrreading); Serial.print(",");
+  // Serial.print(estimate); Serial.print(",");
+  // Serial.println(gripforce); //Serial1.print(",");
+  // return(gripforce);
+  return(estimate);
 }
 
 // Current reading and motor force conversion function (NEEDS WORK)
@@ -157,26 +159,51 @@ double HEROGlove::currenttomotorforce(){
   return(estimate);
 }
 
-// Controlled grip function
-void HEROGlove::controlledgrip(int pin){
-    double actualforce = fsrforce(pin);  // Filtered value as input
-    extendServo.writeMicroseconds(extendServo.getmax(0)); // Extension servo always in max retraction for control
-    flexServo.update(actualforce);       // Control moves
+double HEROGlove::cvsetpoint(){
+  if(Serial.available()>0){
+    int object = Serial.parseInt();
+    if(object !=lastobject){
+      lastobject = object;
+      return(object);
+    }
+  }
+}
 
-    // Print data for collection
-    Serial.print(flexServo.getcontrolmove()); Serial.print(",");    // Print flex servo position
-    Serial.print(actualforce); Serial.print(",");                  // Print filtered fsr value
-    Serial.println(flexServo.getsetpoint()); //Serial.print(",");  // Print setpoint value
+// Controlled grip function
+void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
+  extendServo.writeMicroseconds(extendServo.getmax(0)); // Extension servo always in max retraction for control
+  flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling
+  //flexServo.setsetpoint(cvsetpoint());   // Get setpoint from CV and update setpoint for flexServo
+  flexServo.setsetpoint(5);
+  double actualforce = fsrforce(pin);  // Filtered value as input
+  flexServo.update(actualforce);       // Control moves
+
+  // Print data for collection
+  Serial.print(flexServo.getcontrolmove()); Serial.print(",");    // Print flex servo position
+  Serial.print(actualforce); Serial.print(",");                  // Print filtered fsr value
+  Serial.println(flexServo.getsetpoint()); //Serial.print(",");  // Print setpoint value
 }
 
 // Progressive overload function
-void HEROGlove::progressiveoverload(){
-    
+void HEROGlove::progressiveoverload(int pin, double kp, double ki, double kd, double difficultymodifier){
+  extendServo.writeMicroseconds(extendServo.getmax(0));     // Extension servo always in max retraction for control modes
+  flexServo.setgains(kp, ki, kd);                           // Reset gains from cycling
+  //flexServo.setsetpoint(difficultymodifier * cvsetpoint()); // Setpoint is force from current->motorforce
+  flexServo.setsetpoint(difficultymodifier * 0.8);           // Setpoint is force from current->motorforce
+  double actualforce = fsrforce(pin);                       // Filtered value as global control system input?
+  double motorforce = currenttomotorforce();                // Filtered value as flexServo input
+  flexServo.update(motorforce);                             // Control moves
+
+  // Print data for collection
+  Serial.print(flexServo.getcontrolmove()); Serial.print(",");   // Print flex servo position
+  Serial.print(motorforce); Serial.print(",");                   // Print filtered motor force value
+  Serial.print(actualforce); Serial.print(",");                  // Print filtered fsr value
+  Serial.println(flexServo.getsetpoint()); //Serial.print(",");  // Print setpoint value
 }
 
 // Setters
 int HEROGlove::setFingerPosition(int position){
-  if(position >= 0 || position <= 4){
+  if(position >= 0 || position <= 5){
     fingerposition = position;
     statusLED.setStatus(position);
   }
@@ -190,7 +217,7 @@ bool HEROGlove::setTimeout(bool timeoutstate){
 }
 
 int HEROGlove::setWindow(int timeoutwindow){
-    window = timeoutwindow;
+  window = timeoutwindow;
 }
 
 // Getters

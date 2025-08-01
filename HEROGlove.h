@@ -15,14 +15,14 @@ public:
     HEROGlove(); // Our constructor
 
     // Member variables - Status
-    static const int RELAX = 0;   // Extend mode (White)
-    static const int EXTEND = 1;  // Flex mode (Yellow)
-    static const int CONTROL = 2; // Control mode (Blue)
-    static const int FLEX = 3;    // Relax mode (Green)
-    static const int SETUP = 4;   // Setup State (Magenta)
-    static const int empty2 = 5;
+    static const int RELAX = 0;    // Extend mode (White)
+    static const int EXTEND = 1;   // Flex mode (Yellow)
+    static const int CONTROL = 2;  // Control mode (Blue)
+    static const int FLEX = 3;     // Relax mode (Green)
+    static const int OVERLOAD = 4; // overload mode (Cyan)
+    static const int SETUP = 5;    // Setup mode (Magenta)
     static const int empty3 = 6;
-    static const int LOCK = 7;    // Locked mode (Red)
+    static const int LOCK = 7;     // Locked mode (Red)
 
     // Setup functions
     void begin(int timeoutwindow, int flexpin, int extpin);
@@ -39,8 +39,10 @@ public:
     // void checkobject();
     double fsrforce(int index);
     double currenttomotorforce();
-    void controlledgrip(int pin);
-    void progressiveoverload();
+    void controlledgrip(int pin, double kp, double ki, double kd);
+    double cvsetpoint();
+
+    void progressiveoverload(int pin1, double kp, double ki, double kd, double difficultymodifier);
     
     // Getters (Get the values)
     int getFingerPosition() const;
@@ -55,6 +57,7 @@ public:
     // Member variables - Motors and movement
     unsigned long timeoutend; // Time when inputs are accepted again
     bool timeout;
+    int lastobject = -1;
 
 private:
     // Object/attributes

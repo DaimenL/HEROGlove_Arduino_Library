@@ -7,7 +7,7 @@ const int StatusLED::LED_COLOURS[8][3] = {
     {HIGH, LOW, HIGH},  // 2: RELAX (Green)
     {HIGH, HIGH, LOW},  // 3: CONTROL (Blue)
     {LOW, HIGH, LOW},   // 4: SETUP (Magenta)
-    {HIGH, LOW, LOW},   // 5: Cyan (?)
+    {HIGH, LOW, LOW},   // 5: OVERLOAD (Cyan)
     {HIGH, HIGH, HIGH}, // 6: Off (?)
     {LOW, HIGH, HIGH}   // 7: LOCK (Red)
 };

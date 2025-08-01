@@ -15,7 +15,8 @@ public:
     void begin(int pin, double kp, double ki, double kd);
 
     void update(double feedback);
-    void setTarget(double target);
+    void setsetpoint(double setpoint);
+    void setgains(double kp, double ki, double kd);
 
     // Getters
     int getcontrolmove() const;
