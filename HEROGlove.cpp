@@ -22,7 +22,6 @@ Next steps and imporovements
     Include a screen on V2 or V3 of the PCB for debugging/ user communication (Daniel is looking into this)
 
 CURRENTLY:
-  LEDs are not working correctly (Setup is wrong colour, indexing of states is wrong?)
   Robot vs Human effort is not working as expected.
   To do the progressive overload, you need a usersetpoint and systemsetpoint to be able to vary the grip of the glove
     while keeping the grip of the system (glove and human) the same
@@ -53,7 +52,7 @@ void HEROGlove::begin(int timeoutwindow, int flexpin, int extpin) {
   setFingerPosition(RELAX);               // Set finger position to RELAX mode
 }
 
-// Setting up filters (FOR THE CURRENT SENSOR MAKE IT NICER. POSSIBLY IN ANOTHER CLASS)
+// Setting up filters
 void HEROGlove::setupfilters(){
   double currenttare = 0.0;
   double fsrtare =  fsrFilter.fsrtare(A7); // A7 is the pin used for the HERO Glove Insight
@@ -111,12 +110,12 @@ void HEROGlove::movemotors(int fingerposition){
     flexServo.writeMicroseconds(flexServo.getmax(1));        // Flex fingers
     extendServo.writeMicroseconds(extendServo.getmax(0));
   }
+    else if(fingerposition == OVERLOAD){
+    progressiveoverload(A7, 183, 51, 45, 0.30);
+  }
   else if (fingerposition == SETUP){
     flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
     extendServo.writeMicroseconds(extendServo.getmax(0));   
-  }
-  else if(fingerposition == OVERLOAD){
-    progressiveoverload(A7, 183, 51, 45, 0.30);
   }
   setFingerPosition(fingerposition); // Set finger position
 }
@@ -152,7 +151,7 @@ double HEROGlove::currenttomotorforce(){
   //float motorforce = 0.0455 * estimate - 2.6963;                 // Linear fit based on trials and MATLAB (fits current to force)
 
   // Print data
-  Serial.print(currentreading, 4); Serial1.print(","); // Print with 4 point precision
+  Serial.print(currentreading, 4); Serial.print(","); // Print with 4 point precision
   Serial.println(estimate);
   //Serial.print(motorforce); Serial.print(",");
   //return(motorforce);
@@ -189,7 +188,7 @@ void HEROGlove::progressiveoverload(int pin, double kp, double ki, double kd, do
   extendServo.writeMicroseconds(extendServo.getmax(0));     // Extension servo always in max retraction for control modes
   flexServo.setgains(kp, ki, kd);                           // Reset gains from cycling
   //flexServo.setsetpoint(difficultymodifier * cvsetpoint()); // Setpoint is force from current->motorforce
-  flexServo.setsetpoint(difficultymodifier * 0.8);           // Setpoint is force from current->motorforce
+  flexServo.setsetpoint(difficultymodifier * 0.8);          // Setpoint is force from current->motorforce
   double actualforce = fsrforce(pin);                       // Filtered value as global control system input?
   double motorforce = currenttomotorforce();                // Filtered value as flexServo input
   flexServo.update(motorforce);                             // Control moves

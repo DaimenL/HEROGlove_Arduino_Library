@@ -9,6 +9,7 @@
 #include "StatusLED.h"
 #include "KalmanFilter.h"
 #include "ServoMotor.h"
+#include "Button.h"
 
 class HEROGlove {
 public:
@@ -62,6 +63,7 @@ public:
 private:
     // Object/attributes
     StatusLED statusLED;
+    Button lockButton;
     KalmanFilter fsrFilter;
     KalmanFilter currentFilter;
     ServoMotor extendServo;
