@@ -21,6 +21,8 @@ public:
     // Getters
     int getcontrolmove() const;
     double getsetpoint() const;
+    double geterror() const;
+    
     int getmax(int position);
 
 private:

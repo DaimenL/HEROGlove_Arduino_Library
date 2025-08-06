@@ -19,8 +19,10 @@ public:
     double getsetpoint() const;
     double getinput() const;
     double getoutput() const;
+    double geterror() const;
 
 private:
+    double error;
     double input, output, setpoint;
     double kp, ki, kd;
     PID pid;

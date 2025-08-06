@@ -111,7 +111,7 @@ void HEROGlove::movemotors(int fingerposition){
     extendServo.writeMicroseconds(extendServo.getmax(0));
   }
     else if(fingerposition == OVERLOAD){
-    progressiveoverload(A7, 183, 51, 45, 0.30);
+    progressiveoverload(A7, 183, 51, 45);
   }
   else if (fingerposition == SETUP){
     flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
@@ -135,13 +135,14 @@ void HEROGlove::cyclemode(){
 double HEROGlove::fsrforce(int pin){
   float fsrreading = analogRead(pin);
   float estimate = fsrFilter.updateestimate(fsrreading); // Filter FSR using Kalman Filter
-  // float gripforce =  0.0000006*pow(estimate,3) - 0.0004*pow(estimate,2) + 0.129*estimate - 0.7518;
+  float gripforce =  0.000000133118*pow(estimate,3) - 0.000152*pow(estimate,2) + 0.064724*estimate + 1.349372;
+  //float gripforce = 0.016 * estimate + 4;
 
+  // Print data
   // Serial.print(fsrreading); Serial.print(",");
   // Serial.print(estimate); Serial.print(",");
-  // Serial.println(gripforce); //Serial1.print(",");
-  // return(gripforce);
-  return(estimate);
+  // Serial.println(gripforce); //Serial.print(",");
+  return(gripforce);
 }
 
 // Current reading and motor force conversion function (NEEDS WORK)
@@ -151,13 +152,14 @@ double HEROGlove::currenttomotorforce(){
   //float motorforce = 0.0455 * estimate - 2.6963;                 // Linear fit based on trials and MATLAB (fits current to force)
 
   // Print data
-  Serial.print(currentreading, 4); Serial.print(","); // Print with 4 point precision
-  Serial.println(estimate);
+  //Serial.print(currentreading, 4); Serial.print(","); // Print with 4 point precision
+  //Serial.println(estimate);
   //Serial.print(motorforce); Serial.print(",");
   //return(motorforce);
   return(estimate);
 }
 
+// Acquire setpoint from computer-vision
 double HEROGlove::cvsetpoint(){
   if(Serial.available()>0){
     int object = Serial.parseInt();
@@ -173,18 +175,19 @@ void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
   extendServo.writeMicroseconds(extendServo.getmax(0)); // Extension servo always in max retraction for control
   flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling
   //flexServo.setsetpoint(cvsetpoint());   // Get setpoint from CV and update setpoint for flexServo
-  flexServo.setsetpoint(5);
+  flexServo.setsetpoint(7);
   double actualforce = fsrforce(pin);  // Filtered value as input
   flexServo.update(actualforce);       // Control moves
 
   // Print data for collection
-  Serial.print(flexServo.getcontrolmove()); Serial.print(",");    // Print flex servo position
-  Serial.print(actualforce); Serial.print(",");                  // Print filtered fsr value
-  Serial.println(flexServo.getsetpoint()); //Serial.print(",");  // Print setpoint value
+  Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
+  Serial.print(flexServo.geterror()); Serial.print(",");        // Print flex servo error
+  Serial.print(actualforce); Serial.print(",");                 // Print filtered fsr value
+  Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
 }
 
-// Progressive overload function
-void HEROGlove::progressiveoverload(int pin, double kp, double ki, double kd, double difficultymodifier){
+// Controlled current function
+void HEROGlove::controlledcurrent(int pin, double kp, double ki, double kd, double difficultymodifier){
   extendServo.writeMicroseconds(extendServo.getmax(0));     // Extension servo always in max retraction for control modes
   flexServo.setgains(kp, ki, kd);                           // Reset gains from cycling
   //flexServo.setsetpoint(difficultymodifier * cvsetpoint()); // Setpoint is force from current->motorforce
@@ -194,11 +197,49 @@ void HEROGlove::progressiveoverload(int pin, double kp, double ki, double kd, do
   flexServo.update(motorforce);                             // Control moves
 
   // Print data for collection
-  Serial.print(flexServo.getcontrolmove()); Serial.print(",");   // Print flex servo position
-  Serial.print(motorforce); Serial.print(",");                   // Print filtered motor force value
-  Serial.print(actualforce); Serial.print(",");                  // Print filtered fsr value
-  Serial.println(flexServo.getsetpoint()); //Serial.print(",");  // Print setpoint value
+  Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
+  Serial.print(flexServo.geterror()); Serial.print(",");        // Print flex servo error
+  Serial.print(motorforce); Serial.print(",");                  // Print filtered motor force value
+  Serial.print(actualforce); Serial.print(",");                 // Print filtered fsr value
+  Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
 }
+
+// Progressive overload function (setpoint is a function of overall error of grip) MAKE THIS WORK PROPERLY
+void HEROGlove::progressiveoverload(int pin, double kp, double ki, double kd){
+  extendServo.writeMicroseconds(extendServo.getmax(0)); // Extension servo always in max retraction for control modes
+  flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling
+  double actualforce = fsrforce(pin);                   // Filtered value as global control system input
+  double currentsetpoint = cvsetpoint() - actualforce;  // Vary setpoint based on error of grip setpoint
+  flexServo.setsetpoint(currentsetpoint);               // Setpoint is force from current->motorforce
+  double motorforce = currenttomotorforce();            // Filtered value as flexServo input
+  flexServo.update(motorforce);                         // Control moves
+
+  // Print data for collection
+  Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
+  Serial.print(flexServo.geterror()); Serial.print(",");        // Print flex servo error
+  Serial.print(motorforce); Serial.print(",");                  // Print filtered motor force value
+  Serial.print(actualforce); Serial.print(",");                 // Print filtered fsr value
+  Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
+}
+
+double HEROGlove::fsr_diagnostic(int pin){
+  float fsrreading = analogRead(pin);
+  float estimate = fsrFilter.updateestimate(fsrreading); // Filter FSR using Kalman Filter
+  float gripforce =  0.000000133118*pow(estimate,3) - 0.000152*pow(estimate,2) + 0.064724*estimate + 1.349372;
+  //float gripforce = 0.016 * estimate + 4;
+
+  // Print data
+  Serial.print(0); Serial.print(",");
+  Serial.print(15); Serial.print(",");
+  Serial.print(4000); Serial.print(",");
+
+  Serial.print(fsrreading); Serial.print(",");
+  Serial.print(estimate); Serial.print(",");
+  Serial.println(gripforce); //Serial.print(",");
+  return(gripforce);
+}
+
+
 
 // Setters
 int HEROGlove::setFingerPosition(int position){

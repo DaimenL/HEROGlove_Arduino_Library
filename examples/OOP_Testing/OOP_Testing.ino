@@ -7,16 +7,16 @@ unsigned long previousMillis = 0;
 
 void setup(){
   Serial.begin(115200);
-  //HEROglove.begin(shakedebounce, A1, A0); // Start up all objects nested in HEROGlove object
+  HEROglove.begin(shakedebounce, A0, A1); // Start up all objects nested in HEROGlove object
 }
 
 void loop(){
   unsigned long currentMillis = millis();
-  if (currentMillis - previousMillis >= 100) {
+  if (currentMillis - previousMillis >= 200) {
     previousMillis = currentMillis;
   
     // Check Lock (Maybe make a new class for it?)
-    //HEROglove.cyclemode();
+    HEROglove.cyclemode();
 
   }
 }

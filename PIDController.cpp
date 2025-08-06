@@ -4,7 +4,10 @@ PIDController::PIDController(double kp, double ki, double kd, double minOut, dou
     : input(0), output(0), setpoint(0), kp(0), ki(0), kd(0),
       pid(&input, &output, &setpoint, kp, ki, kd, DIRECT)
 {
+    error = 0;
     pid.SetMode(AUTOMATIC);
+    pid.SetOutputLimits(1000, 2000);
+
 }
 
 void PIDController::setTunings(double kp, double ki, double kd){
@@ -21,6 +24,7 @@ void PIDController::setOutputLimits(double minOut, double maxOut){
 
 double PIDController::compute(double inputvalue){
     input = inputvalue;
+    error = setpoint - input;
     pid.Compute();
     return output;
 }
@@ -29,3 +33,4 @@ double PIDController::compute(double inputvalue){
 double PIDController::getsetpoint() const{ return setpoint; }
 double PIDController::getinput() const{ return input; }
 double PIDController::getoutput() const{ return output; }
+double PIDController::geterror() const{ return error; }

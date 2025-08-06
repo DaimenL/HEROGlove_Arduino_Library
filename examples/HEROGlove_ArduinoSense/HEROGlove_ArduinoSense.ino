@@ -17,17 +17,17 @@ bool messageProcessed = false; // flage to track if we processed the serial comm
 unsigned long previousMillis = 0;
 
 // ISR for button
-void checkbutton(){
-  if (millis() > debounceend) {
-    lock = ! digitalRead(BUTTON_PIN);         // Toggle lock state 
-    debounceend = millis() + debouncewindow;  // Update debounce timer
-  }
-}
+// void checkbutton(){
+//   if (millis() - previousMillis > debounceend) {
+//     lock = ! digitalRead(BUTTON_PIN);         // Toggle lock state 
+//     debounceend = millis() + debouncewindow;  // Update debounce timer
+//   }
+// }
 
 //******************** Setup *******************
 void setup(){
   Serial.begin(115200); // Set up Serial Monitor
-  HEROglove.begin(shakedebounce, A1, A0); // Start up all objects nested in HEROGlove object
+  heroGlove.begin(shakedebounce, A1, A0); // Start up all objects nested in HEROGlove object
  
   // Button implementation
   pinMode(BUTTON_NEG, OUTPUT);
@@ -37,7 +37,7 @@ void setup(){
   pinMode(BUTTON_POS, OUTPUT);
   digitalWrite(BUTTON_POS, HIGH);
   lock = !digitalRead(BUTTON_PIN);   // Down state of button means lock
-  attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), checkbutton, CHANGE); // Attach interrupt to the button pin
+  //attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), checkbutton, CHANGE); // Attach interrupt to the button pin
 }
 
 //***************************** Main Loop ***********************************
@@ -45,13 +45,13 @@ void loop(){
   unsigned long currentMillis = millis();
 
   // Check for lock  
-  if (lock) {
-    digitalWrite(LEDR, LOW); digitalWrite(LEDG, HIGH); digitalWrite(LEDB, HIGH); // Turn LED to RED for Lock state
-    return; // Skip the rest of the loop
-  }
+  // if (lock) {
+  //   digitalWrite(LEDR, LOW); digitalWrite(LEDG, HIGH); digitalWrite(LEDB, HIGH); // Turn LED to RED for Lock state
+  //   return; // Skip the rest of the loop
+  // }
 
   if (currentMillis - previousMillis >= 100) {
     previousMillis = currentMillis;
-    HEROglove.cyclemode();
+    heroGlove.cyclemode();
   }
 }

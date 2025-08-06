@@ -37,6 +37,7 @@ void ServoMotor::setgains(double kp, double ki, double kd){
 // Getters
 int ServoMotor::getcontrolmove() const{ return pwm; }
 double ServoMotor::getsetpoint() const{ return pid.getsetpoint(); }
+double ServoMotor::geterror() const{ return pid.geterror(); }
 
 int ServoMotor::getmax(int position) { 
     if(position == 0){ return maxretract; }

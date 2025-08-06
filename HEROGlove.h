@@ -9,7 +9,7 @@
 #include "StatusLED.h"
 #include "KalmanFilter.h"
 #include "ServoMotor.h"
-#include "Button.h"
+// #include "Button.h"
 
 class HEROGlove {
 public:
@@ -40,11 +40,11 @@ public:
     // void checkobject();
     double fsrforce(int index);
     double currenttomotorforce();
-    void controlledgrip(int pin, double kp, double ki, double kd);
     double cvsetpoint();
+    void controlledgrip(int pin, double kp, double ki, double kd);
+    void controlledcurrent(int pin, double kp, double ki, double kd, double difficultymodifier);
+    void progressiveoverload(int pin, double kp, double ki, double kd);
 
-    void progressiveoverload(int pin1, double kp, double ki, double kd, double difficultymodifier);
-    
     // Getters (Get the values)
     int getFingerPosition() const;
     unsigned long getTimeoutEnd() const;
@@ -60,10 +60,13 @@ public:
     bool timeout;
     int lastobject = -1;
 
+    // Diagnostic code functions
+    double fsr_diagnostic(int pin);
+
 private:
     // Object/attributes
     StatusLED statusLED;
-    Button lockButton;
+    // Button lockButton;
     KalmanFilter fsrFilter;
     KalmanFilter currentFilter;
     ServoMotor extendServo;

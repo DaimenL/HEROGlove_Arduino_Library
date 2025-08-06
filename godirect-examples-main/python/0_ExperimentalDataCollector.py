@@ -35,7 +35,7 @@ def read_dynamometer(data_queue, stop_flag):
     g.close()
 
 # Logger Thread
-def log_data(data_queue, stop_flag, output_file='Small Sensor System ID temp.csv', merge_window=0.05):
+def log_data(data_queue, stop_flag, output_file='Bottle Grip Control.csv', merge_window=0.05):
     import bisect
 
     arduino_data = []
@@ -83,12 +83,12 @@ def main():
     data_queue = queue.Queue()
     stop_flag = threading.Event()
 
-    arduino_thread = threading.Thread(target=read_arduino, args=('COM5', 115200, data_queue, stop_flag))
-    dynamo_thread = threading.Thread(target=read_dynamometer, args=(data_queue, stop_flag))
+    arduino_thread = threading.Thread(target=read_arduino, args=('COM6', 115200, data_queue, stop_flag))
+    #dynamo_thread = threading.Thread(target=read_dynamometer, args=(data_queue, stop_flag))
     logger_thread = threading.Thread(target=log_data, args=(data_queue, stop_flag))
 
     arduino_thread.start()
-    dynamo_thread.start()
+    #dynamo_thread.start()
     logger_thread.start()
 
     try:
@@ -96,7 +96,7 @@ def main():
     finally:
         stop_flag.set()
         arduino_thread.join()
-        dynamo_thread.join()
+        #dynamo_thread.join()
         logger_thread.join()
         print("Data collection complete.")
 
