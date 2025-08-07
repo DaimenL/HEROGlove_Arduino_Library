@@ -35,9 +35,8 @@ def read_dynamometer(data_queue, stop_flag):
     g.close()
 
 # Logger Thread
-def log_data(data_queue, stop_flag, output_file='Bottle Grip Control.csv', merge_window=0.05):
+def log_data(data_queue, stop_flag, output_file='Sine Input Trial.csv', merge_window=0.05):
     import bisect
-
     arduino_data = []
     dynamo_data = []
 

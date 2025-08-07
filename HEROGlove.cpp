@@ -5,14 +5,12 @@ Next steps and imporovements
   Code
     Add button functionality to  library
     Setup CV stuff to library
-    Find a way to work in the timer to get consistent readings every X milliseconds
     Get proper control of BOTH actuators (consider MISO System) (Might not need to. Switching to one actuator)
       Only downside is you can't control the stiffness of the fingers if you use one actutator for both flexion and extension
     Do proper gain scheduling for control system
     Depth camera to predict object based on proximity
     Try to collect IMU data consistently to send along to be analyzed be ML to classify fatigue
     Investigate slippage vs assigning a setpoint for each object
-    Mode selection should be a function in this library where the arguments taken are the motion limit taken automatically for each user
   Mech and Elec
     Driver for linear actuators for PCB V3
     Include current sensor in PCB V3
@@ -20,14 +18,15 @@ Next steps and imporovements
   User
     Improve lights to track when lock is on/off and produce previous state  
     Include a screen on V2 or V3 of the PCB for debugging/ user communication (Daniel is looking into this)
-
+  Control
+    Anti windup
+      If difference in control moves is greater than a certain amount, only send X amount instead
+    every time the glove is put on, sensor changes positions, not a rigid system, you can't get perfect gains on this system
 CURRENTLY:
   Robot vs Human effort is not working as expected.
-  To do the progressive overload, you need a usersetpoint and systemsetpoint to be able to vary the grip of the glove
-    while keeping the grip of the system (glove and human) the same
 
 TO DO
-  Open loop tests with Kalman filter
+
 */
 
 // Constructor
@@ -39,6 +38,7 @@ HEROGlove::HEROGlove()
 
 // Setting up everything
 void HEROGlove::begin(int timeoutwindow, int flexpin, int extpin) {
+  programstarttime = millis();            // Get start time of the program
   setFingerPosition(SETUP);               // Set finger position to SETUP mode
   statusLED.begin();                      // Begin status LED
   IMU.begin();                            // Begin IMU
@@ -174,10 +174,10 @@ double HEROGlove::cvsetpoint(){
 void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
   extendServo.writeMicroseconds(extendServo.getmax(0)); // Extension servo always in max retraction for control
   flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling
-  //flexServo.setsetpoint(cvsetpoint());   // Get setpoint from CV and update setpoint for flexServo
-  flexServo.setsetpoint(7);
-  double actualforce = fsrforce(pin);  // Filtered value as input
-  flexServo.update(actualforce);       // Control moves
+  // setSetpoint(2, 0);                  // Get setpoint from CV and update setpoint for flexServo
+  setSetpoint(3, 7);                  // Manual setpoint of 7
+  double actualforce = fsrforce(pin); // Filtered value as input
+  flexServo.update(actualforce);      // Control moves
 
   // Print data for collection
   Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
@@ -190,11 +190,11 @@ void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
 void HEROGlove::controlledcurrent(int pin, double kp, double ki, double kd, double difficultymodifier){
   extendServo.writeMicroseconds(extendServo.getmax(0));     // Extension servo always in max retraction for control modes
   flexServo.setgains(kp, ki, kd);                           // Reset gains from cycling
-  //flexServo.setsetpoint(difficultymodifier * cvsetpoint()); // Setpoint is force from current->motorforce
-  flexServo.setsetpoint(difficultymodifier * 0.8);          // Setpoint is force from current->motorforce
-  double actualforce = fsrforce(pin);                       // Filtered value as global control system input?
-  double motorforce = currenttomotorforce();                // Filtered value as flexServo input
-  flexServo.update(motorforce);                             // Control moves
+  // setSetpoint(difficultymodifier * cvsetpoint()); // Setpoint is force from current->motorforce 
+  setSetpoint(3, difficultymodifier * 0.8);          // Setpoint is force from current->motorforce
+  double actualforce = fsrforce(pin);                // Filtered value as global control system input?
+  double motorforce = currenttomotorforce();         // Filtered value as flexServo input
+  flexServo.update(motorforce);                      // Control moves
 
   // Print data for collection
   Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
@@ -210,7 +210,7 @@ void HEROGlove::progressiveoverload(int pin, double kp, double ki, double kd){
   flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling
   double actualforce = fsrforce(pin);                   // Filtered value as global control system input
   double currentsetpoint = cvsetpoint() - actualforce;  // Vary setpoint based on error of grip setpoint
-  flexServo.setsetpoint(currentsetpoint);               // Setpoint is force from current->motorforce
+  setSetpoint(3, currentsetpoint);                      // Setpoint is force from current->motorforce
   double motorforce = currenttomotorforce();            // Filtered value as flexServo input
   flexServo.update(motorforce);                         // Control moves
 
@@ -222,6 +222,7 @@ void HEROGlove::progressiveoverload(int pin, double kp, double ki, double kd){
   Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
 }
 
+// Diagnosing FSR sensor function
 double HEROGlove::fsr_diagnostic(int pin){
   float fsrreading = analogRead(pin);
   float estimate = fsrFilter.updateestimate(fsrreading); // Filter FSR using Kalman Filter
@@ -238,8 +239,6 @@ double HEROGlove::fsr_diagnostic(int pin){
   Serial.println(gripforce); //Serial.print(",");
   return(gripforce);
 }
-
-
 
 // Setters
 int HEROGlove::setFingerPosition(int position){
@@ -260,7 +259,28 @@ int HEROGlove::setWindow(int timeoutwindow){
   window = timeoutwindow;
 }
 
+double HEROGlove::setSetpoint(int input, double manualsetpoint){
+  double Setpoint;
+  double X = (millis() - programstarttime)/1000.0; // elapsed time in seconds
+  // Decide how to set the setpoint
+  if (input == 0){
+    Setpoint = 3 * sin(2 * PI * 0.02 * X) + 3;   // Sine Input
+  }
+  else if(input == 1){
+    Setpoint = X/2 + 3; // Ramp Input
+  }
+  else if(input == 2){
+    cvsetpoint(); // Computer vision input 
+  }
+  else if(input == 3){
+    Setpoint = manualsetpoint; // Manual input
+  }
+  
+  flexServo.setsetpoint(Setpoint);
+}
+
 // Getters
 int HEROGlove::getFingerPosition() const { return fingerposition; }
 unsigned long HEROGlove::getTimeoutEnd() const { return timeoutend; }
 int HEROGlove::getWindow() const {return window; }
+double HEROGlove::getSetpoint() const {return flexServo.getsetpoint(); }

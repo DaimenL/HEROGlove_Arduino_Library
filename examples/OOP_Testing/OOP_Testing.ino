@@ -1,8 +1,10 @@
 #include <HEROGlove.h>
+#include <math.h>
 
 HEROGlove HEROglove; // Initialize Object
 int shakedebounce = 1000;
 
+unsigned long starttime = millis();
 unsigned long previousMillis = 0;
 
 void setup(){
@@ -17,6 +19,5 @@ void loop(){
   
     // Check Lock (Maybe make a new class for it?)
     HEROglove.cyclemode();
-
   }
 }

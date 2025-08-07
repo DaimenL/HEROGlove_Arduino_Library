@@ -4,6 +4,7 @@
 #include "Arduino_BMI270_BMM150.h" // Library to use the onboard IMU
 #include "Adafruit_INA219.h"       // Library to use INA 219 current sensor
 #include "Wire.h"                  // Library to use I^2C communication
+#include "math.h"                  // Library to use more complex math
 
 // Include defined classes
 #include "StatusLED.h"
@@ -49,11 +50,13 @@ public:
     int getFingerPosition() const;
     unsigned long getTimeoutEnd() const;
     int getWindow() const;
+    double getSetpoint() const;
 
     // Setters (Set the values)
     int setFingerPosition(int position);
     bool setTimeout(bool timeoutstate);
     int setWindow(int timeoutwindow);
+    double setSetpoint(int input, double manualsetpoint);
     
     // Member variables - Motors and movement
     unsigned long timeoutend; // Time when inputs are accepted again
@@ -77,6 +80,7 @@ private:
     int currentmode;    // Related to statusLED and used for cycling modes
     int fingerposition; // Finger position tracker
     int window; 
+    unsigned long programstarttime;
 };
 
 #endif // HEROGlove_H
