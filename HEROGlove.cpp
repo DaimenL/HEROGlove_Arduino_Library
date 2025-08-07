@@ -38,12 +38,11 @@ HEROGlove::HEROGlove()
 
 // Setting up everything
 void HEROGlove::begin(int timeoutwindow, int flexpin, int extpin) {
-  programstarttime = millis();            // Get start time of the program
   setFingerPosition(SETUP);               // Set finger position to SETUP mode
   statusLED.begin();                      // Begin status LED
   IMU.begin();                            // Begin IMU
   ina219.begin();                         // Begin INA219 current sensor
-  flexServo.begin(flexpin, 183, 51, 45);  // Begin flexServo with PID
+  flexServo.begin(flexpin, 183, 5, 0);  // Begin flexServo with PID
   extendServo.begin(extpin, 183, 51, 45); // Begin extendServo with PID
   setupfilters();                         // Begin filters and zero them
   setWindow(timeoutwindow);               // Set Shake debounce window
@@ -104,13 +103,13 @@ void HEROGlove::movemotors(int fingerposition){
     extendServo.writeMicroseconds(extendServo.getmax(1));
   }
   else if (fingerposition == CONTROL){
-    controlledgrip(A7, 183, 51, 45); // find a way to automatically select the pins for the this function or call it in the constructor
+    controlledgrip(A7, 180, 50, 40); // find a way to automatically select the pins for the this function or call it in the constructor
   }
   else if (fingerposition == FLEX){
     flexServo.writeMicroseconds(flexServo.getmax(1));        // Flex fingers
     extendServo.writeMicroseconds(extendServo.getmax(0));
   }
-    else if(fingerposition == OVERLOAD){
+  else if(fingerposition == OVERLOAD){
     progressiveoverload(A7, 183, 51, 45);
   }
   else if (fingerposition == SETUP){
@@ -127,6 +126,7 @@ void HEROGlove::cyclemode(){
     currentmode = (currentmode + 1) % 5;  // Cycle finger modes
     timeoutsize(getWindow());
     setFingerPosition(currentmode);
+    programstarttime = millis();          // Get start time used for time-based variable system inputs (Ramp, sine, etc.)
   }
   movemotors(getFingerPosition());// Move motors based on mode
 }
@@ -175,7 +175,7 @@ void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
   extendServo.writeMicroseconds(extendServo.getmax(0)); // Extension servo always in max retraction for control
   flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling
   // setSetpoint(2, 0);                  // Get setpoint from CV and update setpoint for flexServo
-  setSetpoint(3, 7);                  // Manual setpoint of 7
+  setSetpoint(1, 7);                  // Manual setpoint of 7
   double actualforce = fsrforce(pin); // Filtered value as input
   flexServo.update(actualforce);      // Control moves
 
@@ -267,7 +267,7 @@ double HEROGlove::setSetpoint(int input, double manualsetpoint){
     Setpoint = 3 * sin(2 * PI * 0.02 * X) + 3;   // Sine Input
   }
   else if(input == 1){
-    Setpoint = X/2 + 3; // Ramp Input
+    Setpoint = X/10 + 0; // Ramp Input
   }
   else if(input == 2){
     cvsetpoint(); // Computer vision input 

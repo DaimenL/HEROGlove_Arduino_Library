@@ -2,14 +2,14 @@
 
 // Define color table: [RED, GREEN, BLUE] values per status
 const int StatusLED::LED_COLOURS[8][3] = {
-    {LOW, LOW, LOW},    // 0: EXTEND (White)
-    {LOW, LOW, HIGH},   // 1: FLEX (Yellow)
-    {HIGH, LOW, HIGH},  // 2: RELAX (Green)
-    {HIGH, HIGH, LOW},  // 3: CONTROL (Blue)
-    {LOW, HIGH, LOW},   // 4: SETUP (Magenta)
-    {HIGH, LOW, LOW},   // 5: OVERLOAD (Cyan)
+    {LOW, LOW, LOW},    // 0: Relax (White)
+    {LOW, LOW, HIGH},   // 1: Extend (Yellow)
+    {HIGH, HIGH, LOW},  // 2: Control (Blue)
+    {HIGH, LOW, HIGH},  // 3: Flex (Green)
+    {HIGH, LOW, LOW},   // 4: Overload (Cyan)
+    {LOW, HIGH, LOW},   // 5: Setup (Magenta)
     {HIGH, HIGH, HIGH}, // 6: Off (?)
-    {LOW, HIGH, HIGH}   // 7: LOCK (Red)
+    {LOW, HIGH, HIGH}   // 7: Lock (Red)
 };
 
 StatusLED::StatusLED() 

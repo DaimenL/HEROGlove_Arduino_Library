@@ -82,7 +82,7 @@ def main():
     data_queue = queue.Queue()
     stop_flag = threading.Event()
 
-    arduino_thread = threading.Thread(target=read_arduino, args=('COM6', 115200, data_queue, stop_flag))
+    arduino_thread = threading.Thread(target=read_arduino, args=('COM3', 115200, data_queue, stop_flag))
     #dynamo_thread = threading.Thread(target=read_dynamometer, args=(data_queue, stop_flag))
     logger_thread = threading.Thread(target=log_data, args=(data_queue, stop_flag))
 

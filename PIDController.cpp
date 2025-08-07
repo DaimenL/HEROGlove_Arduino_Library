@@ -7,6 +7,7 @@ PIDController::PIDController(double kp, double ki, double kd, double minOut, dou
     error = 0;
     pid.SetMode(AUTOMATIC);
     pid.SetOutputLimits(1000, 2000);
+    //pid.SetSampleTime(200);  // This value must align with the loop duration timer in your main .ino file
 
 }
 
