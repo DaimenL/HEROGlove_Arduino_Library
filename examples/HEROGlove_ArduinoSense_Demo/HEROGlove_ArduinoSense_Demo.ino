@@ -2,9 +2,12 @@
 
 #include <HEROGlove.h>
 
-HEROGlove heroGlove;
-unsigned long shakedebounce = 1000; // for debouncing mode changing
+HEROGlove heroGlove;                // Initialize Object
+unsigned long shakedebounce = 1000; // Time before accepting IMU input to change mode
+unsigned long looptimer = 10;       // This is in milliseconds. When too great or too small, the sensor is very noisy
 const int debouncewindow = 50;      // for debouncing button
+
+unsigned long previousMillis = 0;
 
 //button implementation
 const int BUTTON_PIN = 3; //input pin for button
@@ -50,7 +53,7 @@ void loop(){
   //   return; // Skip the rest of the loop
   // }
 
-  if (currentMillis - previousMillis >= 100) {
+  if (currentMillis - previousMillis >= looptimer) {
     previousMillis = currentMillis;
     heroGlove.cyclemode();
   }

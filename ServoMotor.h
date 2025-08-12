@@ -17,6 +17,7 @@ public:
     void update(double feedback);
     void setsetpoint(double setpoint);
     void setgains(double kp, double ki, double kd);
+    void setoutputlimits(int min, int max);
 
     // Getters
     int getcontrolmove() const;

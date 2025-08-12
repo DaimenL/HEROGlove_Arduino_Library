@@ -76,11 +76,15 @@ private:
     ServoMotor flexServo;
     Adafruit_INA219 ina219;
 
-    // States and modes
-    int currentmode;    // Related to statusLED and used for cycling modes
-    int fingerposition; // Finger position tracker
-    int window; 
-    unsigned long programstarttime;
+    // States, modes, and key values
+    int currentmode;             // Related to statusLED and used for cycling modes
+    int fingerposition;          // Finger position tracker
+    int window;                  // Shake debounce window set by user in main sketch
+    double modetime;             // Used to have time based variable setpoints (Ramp, sine, etc.)
+    double threshhold;           // Used to discern if contact with object is made
+    int position = 1000;         // Position to be incremented until contact with object is made
+    bool contact;                // State to track if contact is made (start with 'false')
+    double fsrtare, currenttare; // Tare values used to zero sensors
 };
 
 #endif // HEROGlove_H
