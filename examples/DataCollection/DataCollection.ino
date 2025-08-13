@@ -18,7 +18,8 @@ void loop(){
     previousMillis = currentMillis;
 
   // Whatever function for data collection, just uncomment it:
-    //HEROglove.cyclemode(); // General Cycling and testing controls
-    HEROglove.fsrforce(A7);  // Measuring FSR and force
+    HEROglove.cyclemode(); // General Cycling and testing controls
+    //HEROglove.fsrforce(A7);  // Measuring FSR and force
+    //HEROglove.calibrationcollection();
   }
 }

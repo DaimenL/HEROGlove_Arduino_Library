@@ -65,6 +65,7 @@ public:
 
     // Diagnostic code functions
     double fsr_diagnostic(int pin);
+    double calibrationcollection();
 
 private:
     // Object/attributes

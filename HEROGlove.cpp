@@ -62,7 +62,7 @@ void HEROGlove::setupfilters(){
 
 // Checking for motion
 bool HEROGlove::checkmotion(){
-  if (checktimeout() == false){
+  if(checktimeout() == false){
     float x, y, z;
     IMU.readAcceleration(x, y, z); // Read acceleration
     if(z > 2 || z < -2){           // If tap occurs, mark as true
@@ -79,7 +79,7 @@ bool HEROGlove::checkmotion(){
 
 // Checking for timeout
 bool HEROGlove::checktimeout(){
-  if (millis() > getTimeoutEnd()){
+  if(millis() > getTimeoutEnd()){
     return false;
   }
   else{
@@ -95,35 +95,27 @@ void HEROGlove::timeoutsize(int timeoutwindow){
 
 // Finger movement function
 void HEROGlove::movemotors(int fingerposition){
-  if (fingerposition == RELAX){
+  if(fingerposition == RELAX){
     flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
     extendServo.writeMicroseconds(extendServo.getmax(0));
   }
-  else if (fingerposition == EXTEND){
+  else if(fingerposition == EXTEND){
     flexServo.writeMicroseconds(flexServo.getmax(0));        // Extend fingers
     extendServo.writeMicroseconds(extendServo.getmax(1));
   }
-  else if (fingerposition == CONTROL){
-    // Increment the actuator position until contact with object
-    if(fsrforce(A7) >= threshhold){
-      if (!contact){
-        contact = true;
-      }
-      modetime += 0.2; // Increment the time in current mode by 200 ms (~ loop time)
-    }
-    flexServo.writeMicroseconds(position);
-    position += 20; 
+  else if(fingerposition == CONTROL){
+    modetime += 0.01; // Increment the time in current mode by 200 ms (~ loop time)
     flexServo.setoutputlimits(position, 2000);
-    controlledgrip(A7, 180, 50, 40); // find a way to automatically select the pins for the this function or call it in the constructor
+    controlledgrip(A7, 10, 7, 7); // find a way to automatically select the pins for the this function or call it in the constructor
   }
-  else if (fingerposition == FLEX){
+  else if(fingerposition == FLEX){
     flexServo.writeMicroseconds(flexServo.getmax(1));        // Flex fingers
     extendServo.writeMicroseconds(extendServo.getmax(0));
   }
   else if(fingerposition == OVERLOAD){
     progressiveoverload(A7, 183, 51, 45);
   }
-  else if (fingerposition == SETUP){
+  else if(fingerposition == SETUP){
     flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
     extendServo.writeMicroseconds(extendServo.getmax(0));   
   }
@@ -151,11 +143,9 @@ double HEROGlove::fsrforce(int pin){
   //float gripforce = 0.016 * estimate + 4;
 
   // Print data
-  Serial.print(0); Serial.print(",");
-  Serial.print(16); Serial.print(",");
-  Serial.print(fsrreading); Serial.print(",");
-  Serial.print(estimate); Serial.print(",");
-  Serial.println(gripforce); //Serial.print(",");
+  // Serial.print(fsrreading); Serial.print(",");
+  // Serial.print(estimate); Serial.print(",");
+  //Serial.println(gripforce); // Serial.print(",");
   return(gripforce);
 }
 
@@ -189,7 +179,7 @@ void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
   extendServo.writeMicroseconds(extendServo.getmax(0)); // Extension servo always in max retraction for control
   flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling
   // setSetpoint(3, 0);                  // Get setpoint from CV and update setpoint for flexServo
-  setSetpoint(0, 7);                  // Manual setpoint of 7
+  setSetpoint(2, 7);                  // Manual setpoint of 7
   double actualforce = fsrforce(pin); // Filtered value as input
   flexServo.update(actualforce);      // Control moves
 
@@ -204,7 +194,7 @@ void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
 void HEROGlove::controlledcurrent(int pin, double kp, double ki, double kd, double difficultymodifier){
   extendServo.writeMicroseconds(extendServo.getmax(0));     // Extension servo always in max retraction for control modes
   flexServo.setgains(kp, ki, kd);                           // Reset gains from cycling
-  setSetpoint(3, difficultymodifier * 0.8);          // Setpoint is force from current->motorforce
+  setSetpoint(4, difficultymodifier * 0.8);          // Setpoint is force from current->motorforce
   double actualforce = fsrforce(pin);                // Filtered value as global control system input?
   double motorforce = currenttomotorforce();         // Filtered value as flexServo input
   flexServo.update(motorforce);                      // Control moves
@@ -258,7 +248,7 @@ double HEROGlove::setSetpoint(int input, double manualsetpoint){
   double Setpoint;
   double X = modetime; // approximate elapsed time in current mode
   // Decide how to set the setpoint
-  if (input == 0){
+  if(input == 0){
     Setpoint = manualsetpoint; // Manual input
   }
   else if(input == 1){
@@ -270,6 +260,17 @@ double HEROGlove::setSetpoint(int input, double manualsetpoint){
   else if(input == 3){
     cvsetpoint(); // Computer vision input 
   }
+  else if(input == 4){
+    if(X < 1){
+      Setpoint = X/10;
+    }
+    else if(X < 4){
+      Setpoint = 4;
+    }
+    else if(X < 8){
+      Setpoint =X/5;
+    }
+  }
   
   flexServo.setsetpoint(Setpoint);
 }
@@ -280,5 +281,34 @@ unsigned long HEROGlove::getTimeoutEnd() const { return timeoutend; }
 int HEROGlove::getWindow() const {return window; }
 double HEROGlove::getSetpoint() const {return flexServo.getsetpoint(); }
 
+// Calibration Function
+double HEROGlove::calibrationcollection(){
+  int position;
+  int position1 = 1000;
+  int position2 = 1500;
+  int position3 = 1800;
+  int position4 = 1200;
+  int position5 = 2000;
 
-// Moving average filter
+  unsigned long thetime = millis();
+
+  extendServo.writeMicroseconds(extendServo.getmax(0)); // Extension servo always in max retraction for control
+  
+  while(millis() - thetime < 5000){
+    flexServo.writeMicroseconds(position1);
+    double force = fsrforce(A7); // Filtered value as input
+    Serial.println(force);
+  }
+    
+  while(millis() - thetime < 10000){
+    flexServo.writeMicroseconds(position2);
+    double force = fsrforce(A7); // Filtered value as input
+    Serial.println(force);
+  }
+
+  while(millis() - thetime < 15000){
+    flexServo.writeMicroseconds(position1);
+    double force = fsrforce(A7); // Filtered value as input
+    Serial.println(force);
+  }
+}
