@@ -1,10 +1,10 @@
 #include <HEROGlove.h>
 #include <math.h>
 
-HEROGlove HEROglove; // Initialize Object
-int shakedebounce = 1000;
+HEROGlove HEROglove;                // Initialize Object
+unsigned long shakedebounce = 1000; // Time before accepting IMU input to change mode
+unsigned long looptimer = 10;       // This is in milliseconds. When too great or too small, the sensor is very noisy
 
-unsigned long starttime = millis();
 unsigned long previousMillis = 0;
 
 void setup(){
@@ -14,10 +14,12 @@ void setup(){
 
 void loop(){
   unsigned long currentMillis = millis();
-  if (currentMillis - previousMillis >= 200) {
+  if (currentMillis - previousMillis >= looptimer) {
     previousMillis = currentMillis;
-  
-    // Check Lock (Maybe make a new class for it?)
-    HEROglove.cyclemode();
+
+  // Whatever function for data collection, just uncomment it:
+    HEROglove.cyclemode(); // General Cycling and testing controls
+    //HEROglove.fsrforce(A7);  // Measuring FSR and force
+    //HEROglove.calibrationcollection();
   }
 }

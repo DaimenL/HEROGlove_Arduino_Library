@@ -4,9 +4,14 @@
 import serial
 import time
 import threading
+import tkinter as tk
+from tkinter import filedialog
 import queue
 import csv
 from gdx import gdx
+
+desired_name = filedialog.asksaveasfilename(title="Save CSV file as..", defaultextension=".csv", filetypes=[("CSV Files", "*.csv")])
+samplerate = 10  # 'This sample rate must be as close to the Arduino sample rate as possible for the data to be comparable
 
 # Arduino Reader Thread
 def read_arduino(port, baudrate, data_queue, stop_flag):
@@ -23,7 +28,7 @@ def read_dynamometer(data_queue, stop_flag):
     g = gdx.gdx()
     g.open(connection='usb') 
     g.select_sensors([1])    # Number in brackets is to select the large force sensor on the dynamometer
-    g.start(100)             # '100' tells the system to use a sampling rate of 100ms between data points (same as arduino)
+    g.start(samplerate)            
 
     while not stop_flag.is_set():
         data = g.read()
@@ -35,12 +40,12 @@ def read_dynamometer(data_queue, stop_flag):
     g.close()
 
 # Logger Thread
-def log_data(data_queue, stop_flag, output_file='Sine Input Trial.csv', merge_window=0.05):
+def log_data(data_queue, stop_flag, merge_window=0.05):
     import bisect
     arduino_data = []
     dynamo_data = []
 
-    with open(output_file, mode='w', newline='') as file:
+    with open(desired_name, mode='w', newline='') as file:
         writer = csv.writer(file)
         writer.writerow(['timestamp', 'arduino_value', 'dynamometer_value'])
 

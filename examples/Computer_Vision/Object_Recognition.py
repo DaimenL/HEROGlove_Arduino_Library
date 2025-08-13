@@ -11,7 +11,7 @@ import time
 # Serial communication with Arduino
 start_time = time.time()  # Get start time of program
 
-ser = serial.Serial('COM17', 115200)  # Replace 'COM3' with your Arduino port
+ser = serial.Serial('COM3', 115200)  # Replace 'COM3' with your Arduino port
 
 # Load YOLO
 net = cv2.dnn.readNet("yolov3.weights", "yolov3.cfg")
