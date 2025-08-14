@@ -14,17 +14,18 @@ desired_name = filedialog.asksaveasfilename(title="Save CSV file as..", defaulte
 samplerate = 10  # 'This sample rate must be as close to the Arduino sample rate as possible for the data to be comparable
 
 # Arduino Reader Thread
-def read_arduino(port, baudrate, data_queue, stop_flag):
+def read_arduino(port, baudrate, logger_queue, plotter_queue, stop_flag):
     ser = serial.Serial(port, baudrate)
     while not stop_flag.is_set():
         if ser.in_waiting:
             line = ser.readline().decode().strip()
             timestamp = time.time()
-            data_queue.put(('arduino', timestamp, line))
+            logger_queue.put(('arduino', timestamp, line))
+            plotter_queue.put(('arduino', timestamp, line))
     ser.close()
 
 # Dynamometer Reader Thread
-def read_dynamometer(data_queue, stop_flag):
+def read_dynamometer(logger_queue, plotter_queue, stop_flag):
     g = gdx.gdx()
     g.open(connection='usb') 
     g.select_sensors([1])    # Number in brackets is to select the large force sensor on the dynamometer
@@ -35,12 +36,13 @@ def read_dynamometer(data_queue, stop_flag):
         if data is None:
             break
         timestamp = time.time()
-        data_queue.put(('dynamometer', timestamp, data[0]))
+        logger_queue.put(('dynamometer', timestamp, data[0]))
+        plotter_queue.put(('dynamometer', timestamp, data[0]))
     g.stop()
     g.close()
 
 # Logger Thread
-def log_data(data_queue, stop_flag, merge_window=0.05):
+def log_data(logger_queue, stop_flag, merge_window=0.05):
     import bisect
     arduino_data = []
     dynamo_data = []
@@ -49,9 +51,9 @@ def log_data(data_queue, stop_flag, merge_window=0.05):
         writer = csv.writer(file)
         writer.writerow(['timestamp', 'arduino_value', 'dynamometer_value'])
 
-        while not stop_flag.is_set() or not data_queue.empty():
+        while not stop_flag.is_set() or not logger_queue.empty():
             try:
-                source, timestamp, value = data_queue.get(timeout=0.5)
+                source, timestamp, value = logger_queue.get(timeout=0.5)
                 if source == 'arduino':
                     arduino_data.append((timestamp, value))
                 elif source == 'dynamometer':
@@ -82,12 +84,11 @@ def log_data(data_queue, stop_flag, merge_window=0.05):
         for t, v in dynamo_data:
             writer.writerow([t, '', v])
 
-# Main
-def start_ReadandWrite(data_queue):
+def start_ReadandWrite(logger_queue, plotter_queue):
     stop_flag = threading.Event()
     threads = []
 
-    arduino_thread = threading.Thread(target=read_arduino, args=('COM3', 115200, data_queue, stop_flag))
+    arduino_thread = threading.Thread(target=read_arduino, args=('COM3', 115200, logger_queue, plotter_queue, stop_flag))
     arduino_thread.start()
     threads.append(arduino_thread)
 
@@ -95,7 +96,7 @@ def start_ReadandWrite(data_queue):
     # dynamometer_thread.start()
     # threads.append(dynamometer_thread)
 
-    logger_thread = threading.Thread(target=log_data, args=(data_queue, stop_flag))
+    logger_thread = threading.Thread(target=log_data, args=(logger_queue, stop_flag))
     logger_thread.start()
     threads.append(logger_thread)
     

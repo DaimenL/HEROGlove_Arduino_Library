@@ -12,9 +12,9 @@ colour6 = '#5B6770' # Dark Grey used for control move
 colour7 = '#00283C' # Spirit Navy used for X
 
 class MainWindow(QtWidgets.QMainWindow):
-    def __init__(self, data_queue):
+    def __init__(self, plotter_queue):
         super().__init__()
-        self.data_queue = data_queue
+        self.plotter_queue = plotter_queue
 
         self.plot_widget = pg.PlotWidget()
         self.setCentralWidget(self.plot_widget)
@@ -26,10 +26,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.plot_widget.setTitle()                         # No title needed
         self.plot_widget.setLabel("left", 'Grip Force (N)') # Y axis
         self.plot_widget.setLabel("bottom", 'Time (S)')     # X axis
-        self.plot_widget.setXRange(0, 300)                  # 0 to 5 mins max
+        self.plot_widget.setXRange(0, 500)                  # 500 datapoints at a time (about 500 seconds)
         self.plot_widget.setYRange(-1, 16)                  # -1 to 16 Newtons max
         self.plot_widget.addLegend()                        # Add legend
-        self.time = list(range(500))                       # 500 datapoints on the plot at 1 time
+        self.time = list(range(500))                        # 500 datapoints on the plot at 1 time
         fsr_pen = pg.mkPen(color=(colour1), width=5)
         setpoint_pen = pg.mkPen(color=(colour2), width=5)
         # error_pen = pg.mkPen(color=(colour3), width=5) 
@@ -44,13 +44,26 @@ class MainWindow(QtWidgets.QMainWindow):
         self.timer.start(10)  # update every 10 ms
     
     def update_plot(self):
-        while not self.data_queue.empty():
-            numbers = self.data_queue.get()
+        while not self.plotter_queue.empty():
+            source, timestamp, data_str = self.plotter_queue.get()
+            
+            # Convert to numbers
+            numbers = data_str.split(',')  # Split by commas
+            try:
+                y1_val = float(numbers[2])
+                y2_val = float(numbers[3])
+            except (ValueError, TypeError):
+                y1_val = float('nan')
+                y2_val = float('nan')
+
             self.x_data.append(len(self.x_data))
-            self.y1.append(numbers[0])
-            self.y2.append(numbers[1])
-        self.fsr_line.setData(self.x_data, self.y1)
-        self.setpoint_line.setData(self.x_data, self.y2)
+            self.y1.append(y1_val)
+            self.y2.append(y2_val)
+
+        self.fsr_line.setData(self.x_data[-500:], self.y1[-500:])
+        self.setpoint_line.setData(self.x_data[-500:], self.y2[-500:])
+        self.plot_widget.setXRange(max(0, len(self.x_data) - 500), len(self.x_data))
+        
 
 # if __name__ == "__main__":
 #     app = QtWidgets.QApplication([])

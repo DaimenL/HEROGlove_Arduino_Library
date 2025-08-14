@@ -181,10 +181,10 @@ void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
   setSetpoint(0, 7);         // Get setpoint from CV and update setpoint for flexServo
 
   // Print data for collection
-  // Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
-  // Serial.print(flexServo.geterror()); Serial.print(",");        // Print flex servo error
-  // Serial.print(actualforce); Serial.print(",");                 // Print filtered fsr value
-  // Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
+  Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
+  Serial.print(flexServo.geterror()); Serial.print(",");        // Print flex servo error
+  Serial.print(actualforce); Serial.print(",");                 // Print filtered fsr value
+  Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
 }
 
 // Controlled current function

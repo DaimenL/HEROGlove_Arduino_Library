@@ -5,12 +5,13 @@ import LivePlotter as LP
 import SerialReaderandCSVWriter as RWr
 
 if __name__ == "__main__":
-    data_queue = queue.Queue()
+    logger_queue = queue.Queue()
+    plotter_queue = queue.Queue()
 
-    stop_flag, threads = RWr.start_ReadandWrite(data_queue)
+    stop_flag, threads = RWr.start_ReadandWrite(logger_queue, plotter_queue)
 
     app = QtWidgets.QApplication([])
-    window = LP.MainWindow(data_queue)
+    window = LP.MainWindow(plotter_queue)
     window.show()
     app.exec()
 
