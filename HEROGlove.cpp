@@ -128,8 +128,6 @@ void HEROGlove::cyclemode(){
     timeoutsize(getWindow());             // Reset timeout
     setFingerPosition(currentmode);       // Update device mode
     modetime = 0.0;                       // Reset mode time
-    CVsetpoint = cvsetpoint();            // Get setpoint from the Computer vision
-    // Confirm with CV that message is received
   }
   movemotors(getFingerPosition());// Move motors based on mode
 }
@@ -169,7 +167,7 @@ double HEROGlove::cvsetpoint(){
     if(objectString !=lastobjectString){
       lastobjectString = objectString;
     }
-    objectInt = objectString.toInt();
+    objectInt = objectString.toInt(); // Convert string to integer
   }
   return((double) objectInt);
 }
@@ -180,13 +178,13 @@ void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
   flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling
   double actualforce = fsrforce(pin); // Filtered value as input
   flexServo.update(actualforce);      // Control moves
-  setSetpoint(0, CVsetpoint);         // Get setpoint from CV and update setpoint for flexServo
+  setSetpoint(4, CVsetpoint);         // Get setpoint from CV and update setpoint for flexServo
 
   // Print data for collection
   // Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
   // Serial.print(flexServo.geterror()); Serial.print(",");        // Print flex servo error
   // Serial.print(actualforce); Serial.print(",");                 // Print filtered fsr value
-  //Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
+  // Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
 }
 
 // Controlled current function
@@ -223,14 +221,6 @@ void HEROGlove::collaboration(int pin, double kp, double ki, double kd){
   // Serial.print(actualforce); Serial.print(",");                 // Print filtered fsr value
   // Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
 }
-
-int HEROGlove::handshake(){
-  // Recieve data from CV side
-  // Send back "Yes I got data"
-  // CV stops sending data until a new value is seen
-}
-
-
 
 // Setters
 int HEROGlove::setFingerPosition(int position){
@@ -274,6 +264,9 @@ double HEROGlove::setSetpoint(int input, double manualsetpoint){
     else if(X < 8){
       newSetpoint =X/5;
     }
+  }
+  else if(input == 4){
+    newSetpoint = cvsetpoint();
   }
   flexServo.setsetpoint(newSetpoint);
 }

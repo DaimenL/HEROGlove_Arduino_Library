@@ -58,8 +58,6 @@ public:
     bool setTimeout(bool timeoutstate);
     int setWindow(int timeoutwindow);
     double setSetpoint(int input, double manualsetpoint);
-
-    int handshake();
     
     // Member variables - Motors and movement
     unsigned long timeoutend; // Time when inputs are accepted again
@@ -87,7 +85,6 @@ private:
     int fingerposition;          // Finger position tracker
     int window;                  // Shake debounce window set by user in main sketch
     double modetime;             // Used to have time based variable setpoints (Ramp, sine, etc.)
-    int CVsetpoint;              // Setpoint collected by the Computer Vision
     // double threshhold;           // Used to discern if contact with object is made
     // int position = 1000;         // Position to be incremented until contact with object is made
     // bool contact;                // State to track if contact is made (start with 'false')
