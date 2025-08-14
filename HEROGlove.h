@@ -1,6 +1,7 @@
 #ifndef HEROGlove_H
 #define HEROGlove_H
 
+#include "Arduino.h"
 #include "Arduino_BMI270_BMM150.h" // Library to use the onboard IMU
 #include "Adafruit_INA219.h"       // Library to use INA 219 current sensor
 #include "Wire.h"                  // Library to use I^2C communication
@@ -44,7 +45,7 @@ public:
     double cvsetpoint();
     void controlledgrip(int pin, double kp, double ki, double kd);
     void controlledcurrent(int pin, double kp, double ki, double kd, double difficultymodifier);
-    void progressiveoverload(int pin, double kp, double ki, double kd);
+    void collaboration(int pin, double kp, double ki, double kd);
 
     // Getters (Get the values)
     int getFingerPosition() const;
@@ -57,11 +58,15 @@ public:
     bool setTimeout(bool timeoutstate);
     int setWindow(int timeoutwindow);
     double setSetpoint(int input, double manualsetpoint);
+
+    int handshake();
     
     // Member variables - Motors and movement
     unsigned long timeoutend; // Time when inputs are accepted again
     bool timeout;
-    int lastobject = -1;
+    String lastobjectString;
+    String objectString;
+    int objectInt;
 
     // Diagnostic code functions
     double fsr_diagnostic(int pin);
@@ -82,9 +87,10 @@ private:
     int fingerposition;          // Finger position tracker
     int window;                  // Shake debounce window set by user in main sketch
     double modetime;             // Used to have time based variable setpoints (Ramp, sine, etc.)
-    double threshhold;           // Used to discern if contact with object is made
-    int position = 1000;         // Position to be incremented until contact with object is made
-    bool contact;                // State to track if contact is made (start with 'false')
+    int CVsetpoint;              // Setpoint collected by the Computer Vision
+    // double threshhold;           // Used to discern if contact with object is made
+    // int position = 1000;         // Position to be incremented until contact with object is made
+    // bool contact;                // State to track if contact is made (start with 'false')
     double fsrtare, currenttare; // Tare values used to zero sensors
 };
 

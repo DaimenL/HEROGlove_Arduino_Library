@@ -2,19 +2,23 @@ import cv2
 import numpy as np
 import serial
 import time
+from ObjecttoGripForceLookup import class_to_gripforce
 
 # NOTES:
 # - Frame rate is slow
 # - Consider implementing handshake to the serial monitor writing and reading
 # - When reading and printing from the arduino, the system becomes exceedingly slow
 
+weights_path = 'C:/Users/S00753015/Documents/Arduino/libraries/HEROGlove_Arduino_Library/examples/Computer_Vision/yolov3.weights'
+config_path = 'C:/Users/S00753015/Documents/Arduino/libraries/HEROGlove_Arduino_Library/examples/Computer_Vision/yolov3.cfg'
+coco_path = 'C:/Users/S00753015/Documents/Arduino/libraries/HEROGlove_Arduino_Library/examples/Computer_Vision/coco.names'
 # Serial communication with Arduino
 start_time = time.time()  # Get start time of program
 
 ser = serial.Serial('COM3', 115200)  # Replace 'COM3' with your Arduino port
 
 # Load YOLO
-net = cv2.dnn.readNet("yolov3.weights", "yolov3.cfg")
+net = cv2.dnn.readNet(weights_path, config_path)
 layer_names = net.getLayerNames()
 
 out_layers = net.getUnconnectedOutLayers()
@@ -28,12 +32,7 @@ else:
 
 print(f"output_layers: {output_layers}")
 
-classes = open("coco.names").read().strip().split("\n") # Load in the classes
-class_to_value = {                                      # Assigning values to the objects to send numbers instead of strings
-    "bottle": 10,
-    "phone": 7,
-    "pen": 4,
-}
+classes = open(coco_path).read().strip().split("\n") # Load in the classes
 
 # Initialize camera
 cap = cv2.VideoCapture(1)
@@ -56,7 +55,7 @@ while True:
     height, width, channels = frame.shape
 
     # Prepare the frame for object detection
-    blob = cv2.dnn.blobFromImage(frame, 0.00392, (256, 256), (0, 0, 0), True, crop=False)
+    blob = cv2.dnn.blobFromImage(frame, 0.00392, (128, 128), (0, 0, 0), True, crop=False)
     net.setInput(blob)
     outs = net.forward(output_layers)
 
@@ -64,7 +63,7 @@ while True:
     class_ids = []
     confidences = []
     boxes = []
-    # detected_class = None # Store current detected object
+    detected_class = None # Store current detected object
 
     for out in outs:
         for detection in out:
@@ -94,21 +93,27 @@ while True:
 
     for detected_class in detected_classes:
         if detected_class != last_class_sent:
-            ser.write((detected_class + '\n').encode()) # Send class to arduino
-            last_class_sent =  detected_class           # Update the previous detected class
+            if label in class_to_gripforce:
+                desiredgripforce = class_to_gripforce[label]
+            else:
+                desiredgripforce = 0
+            
+            ser.write((f'{desiredgripforce}\n').encode()) # Send class to arduino
+            last_class_sent =  detected_class             # Update the previous detected class
             time.sleep(0.2)
-
-    #arduino_messages = ser.readline() # Read the messages printed by the arduino
-    #print(arduino_messages.decode())  # Print the messages printed by the arduino for debugging the CV code
 
     cv2.imshow("Image", frame)
 
+    # arduino_message = ser.readline() # Read the messages printed by the arduino
     loopend_time = time.time()                         # Loop end time
-    print(f"Loop time: {loopend_time-loopstart_time}") # print 
+    
+    print(f"Loop time: {loopend_time-loopstart_time}") # print time of loop
+    # print("Sent message: ", desiredgripforce)
+    # print("Recieved message: ", arduino_message)
 
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
 
 cap.release()
-#ser.close()
+ser.close()
 cv2.destroyAllWindows()
