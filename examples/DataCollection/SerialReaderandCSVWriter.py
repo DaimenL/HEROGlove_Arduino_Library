@@ -83,26 +83,32 @@ def log_data(data_queue, stop_flag, merge_window=0.05):
             writer.writerow([t, '', v])
 
 # Main
-def main():
-    data_queue = queue.Queue()
+def start_ReadandWrite(data_queue):
     stop_flag = threading.Event()
+    threads = []
 
     arduino_thread = threading.Thread(target=read_arduino, args=('COM3', 115200, data_queue, stop_flag))
-    #dynamo_thread = threading.Thread(target=read_dynamometer, args=(data_queue, stop_flag))
-    logger_thread = threading.Thread(target=log_data, args=(data_queue, stop_flag))
-
     arduino_thread.start()
-    #dynamo_thread.start()
+    threads.append(arduino_thread)
+
+    # dynamo_thread = threading.Thread(target=read_dynamometer, args=(data_queue, stop_flag))
+    # dynamometer_thread.start()
+    # threads.append(dynamometer_thread)
+
+    logger_thread = threading.Thread(target=log_data, args=(data_queue, stop_flag))
     logger_thread.start()
+    threads.append(logger_thread)
+    
+    return stop_flag, threads
 
-    try:
-        input("Press Enter to stop...\n")
-    finally:
-        stop_flag.set()
-        arduino_thread.join()
-        #dynamo_thread.join()
-        logger_thread.join()
-        print("Data collection complete.")
+    # try:
+    #     input("Press Enter to stop...\n")
+    # finally:
+    #     stop_flag.set()
+    #     arduino_thread.join()
+    #     #dynamo_thread.join()
+    #     logger_thread.join()
+    #     print("Data collection complete.")
 
-if __name__ == "__main__":
-    main()
+# if __name__ == "__main__":
+#     main()

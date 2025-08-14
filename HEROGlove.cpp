@@ -178,7 +178,7 @@ void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
   flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling
   double actualforce = fsrforce(pin); // Filtered value as input
   flexServo.update(actualforce);      // Control moves
-  setSetpoint(4, CVsetpoint);         // Get setpoint from CV and update setpoint for flexServo
+  setSetpoint(0, 7);         // Get setpoint from CV and update setpoint for flexServo
 
   // Print data for collection
   // Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
