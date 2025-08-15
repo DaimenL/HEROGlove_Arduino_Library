@@ -88,7 +88,7 @@ def start_ReadandWrite(logger_queue, plotter_queue):
     stop_flag = threading.Event()
     threads = []
 
-    arduino_thread = threading.Thread(target=read_arduino, args=('COM5', 115200, logger_queue, plotter_queue, stop_flag))
+    arduino_thread = threading.Thread(target=read_arduino, args=('COM3', 115200, logger_queue, plotter_queue, stop_flag))
     arduino_thread.start()
     threads.append(arduino_thread)
 

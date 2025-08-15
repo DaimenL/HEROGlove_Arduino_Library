@@ -31,7 +31,7 @@ TO DO
 
 // Constructor
 HEROGlove::HEROGlove()
-  : fingerposition(SETUP), timeoutend(1000), timeout(false), lockButton(2)
+  : fingerposition(SETUP), timeoutend(1000), timeout(false), lockButton(3)
 {
       
 }
@@ -123,7 +123,7 @@ void HEROGlove::movemotors(int fingerposition){
 
 // Handles moving the motors and checking for motion etc.
 void HEROGlove::cyclemode(){
-  if(lockButton.isLocked() == true){
+  if(lockButton.checkbutton()){
     statusLED.setStatus(LOCK);
     return;
   }
@@ -132,9 +132,9 @@ void HEROGlove::cyclemode(){
     timeoutsize(getWindow());             // Reset timeout
     setFingerPosition(currentmode);       // Update device mode
     modetime = 0.0;                       // Reset mode time
-
+  
     // Only to be used when collecting data with CV
-    cvsetpoint();
+    cvsetpoint(); // Webcam uses Serial1
   }
   movemotors(getFingerPosition());// Move motors based on mode
 }
@@ -169,8 +169,8 @@ double HEROGlove::currenttomotorforce(){
 
 // Acquire setpoint from computer-vision
 double HEROGlove::cvsetpoint(){
-  if(Serial.available()>0){
-    objectString = Serial.readStringUntil('\n');
+  if(Serial1.available()>0){
+    objectString = Serial1.readStringUntil('\n');
     if(objectString !=lastobjectString){
       lastobjectString = objectString;
     }
@@ -188,10 +188,10 @@ void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
   setSetpoint(0, objectInt);         // Get setpoint from CV and update setpoint for flexServo
 
   // Print data for collection
-  Serial1.print(flexServo.getcontrolmove()); Serial1.print(",");  // Print flex servo position
-  Serial1.print(flexServo.geterror()); Serial1.print(",");        // Print flex servo error
-  Serial1.print(actualforce); Serial1.print(",");                 // Print filtered fsr value
-  Serial1.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
+  Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
+  Serial.print(flexServo.geterror()); Serial.print(",");        // Print flex servo error
+  Serial.print(actualforce); Serial.print(",");                 // Print filtered fsr value
+  Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
 }
 
 // Controlled current function
@@ -211,7 +211,7 @@ void HEROGlove::controlledcurrent(int pin, double kp, double ki, double kd, doub
   // Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
 }
 
-// Progressive overload function (setpoint is a function of overall error of grip) MAKE THIS WORK PROPERLY
+// Collaboration function (setpoint is a function of overall error of grip) MAKE THIS WORK PROPERLY
 void HEROGlove::collaboration(int pin, double kp, double ki, double kd){
   extendServo.writeMicroseconds(extendServo.getmax(0)); // Extension servo always in max retraction for control modes
   flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling

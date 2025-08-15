@@ -15,7 +15,7 @@ coco_path = 'C:/Users/S00753015/Documents/Arduino/libraries/HEROGlove_Arduino_Li
 # Serial communication with Arduino
 start_time = time.time()  # Get start time of program
 
-comm_ser = serial.Serial('COM3', 115200)  # Replace 'COM3' with your Arduino port
+comm_ser = serial.Serial('COM5', 115200)  # Replace 'COM5' with your Arduino port
 
 # Load YOLO
 net = cv2.dnn.readNet(weights_path, config_path)

@@ -4,7 +4,6 @@
 HEROGlove HEROglove;                // Initialize Object
 unsigned long shakedebounce = 1000; // Time before accepting IMU input to change mode
 unsigned long looptimer = 10;       // This is in milliseconds. When too great or too small, the sensor is very noisy
-
 unsigned long previousMillis = 0;
 
 void setup(){

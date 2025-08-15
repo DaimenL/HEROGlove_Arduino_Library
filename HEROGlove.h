@@ -39,7 +39,6 @@ public:
     void cyclemode();
     
     // Control functions
-    // void checkobject();
     double fsrforce(int index);
     double currenttomotorforce();
     double cvsetpoint();
