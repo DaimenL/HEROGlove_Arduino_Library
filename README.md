@@ -47,7 +47,7 @@ The HERO Grip glove (Arduino Nano variant) uses:
 * 63.70mm x 94.00mm Proto Board
 * Any Webcam
 
-Alternatively, you can use the custom PCB for the Arduino Nano variants which includes the current sensor and electrical filers and has easy wiring:
+Alternatively, you can use the custom PCB for the Arduino Nano variants which includes the current sensor and electrical filters and has easy wiring:
 LINK TO BOARD 
 
 You will also need the files needed to make the custom manufactured fixtures for making your HERO Glove variant and the instructions for assembling your HERO Glove. I have included both the STL files and the CAD files in the event that you want to make modifications for personalization.
