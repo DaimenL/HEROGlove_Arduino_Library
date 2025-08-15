@@ -1,5 +1,6 @@
 #include "ServoMotor.h"
 
+// Constructor
 ServoMotor::ServoMotor()
     : pid(0, 0, 0, 1000, 2000) // Dummy PID constructor so code will run. PIDs are properly in HEROGlove.cpp
 {

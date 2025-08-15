@@ -12,6 +12,7 @@ const int StatusLED::LED_COLOURS[8][3] = {
     {LOW, HIGH, HIGH}   // 7: Lock (Red)
 };
 
+// Constructor
 StatusLED::StatusLED() 
 {
     

@@ -15,7 +15,7 @@ coco_path = 'C:/Users/S00753015/Documents/Arduino/libraries/HEROGlove_Arduino_Li
 # Serial communication with Arduino
 start_time = time.time()  # Get start time of program
 
-ser = serial.Serial('COM3', 115200)  # Replace 'COM3' with your Arduino port
+comm_ser = serial.Serial('COM3', 115200)  # Replace 'COM3' with your Arduino port
 
 # Load YOLO
 net = cv2.dnn.readNet(weights_path, config_path)
@@ -98,7 +98,7 @@ while True:
             else:
                 desiredgripforce = 0
             
-            ser.write((f'{desiredgripforce}\n').encode()) # Send class to arduino
+            comm_ser.write((f'{desiredgripforce}\n').encode()) # Send class to arduino
             last_class_sent =  detected_class             # Update the previous detected class
             time.sleep(0.2)
 
@@ -115,5 +115,5 @@ while True:
         break
 
 cap.release()
-ser.close()
+comm_ser.close()
 cv2.destroyAllWindows()

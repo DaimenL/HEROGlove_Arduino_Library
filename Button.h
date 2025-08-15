@@ -5,19 +5,18 @@
 
 class Button{
 public:
-    Button(uint8_t pin);
-    void begin();
-    bool wasPressed();
+    Button(uint8_t pin);       // constructor
+    void begin();              // set pin modes and attach interrupt
+    bool isLocked();           // returns true if button is locked
 
 private:
-    static Button* instances[EXTERNAL_NUM_INTERRUPTS];  // Map pin to instance
-    uint8_t pin;
-    volatile bool pressed;
+    uint8_t _pin;
+    volatile bool lockFlag;
 
-    void handleInterrupt();                // Called from static ISR
-    static void isrRouter0();              // ISR for interrupt 0
-    static void isrRouter1();              // ISR for interrupt 1
-    static void callInstance(uint8_t num); // Dispatch function
+    static Button* instance;   // pointer to the single instance for ISR
+    static void isr();         // static ISR
+
+    void handlePress();        // called by ISR to update lockFlag
 };
 
 #endif // Button_H

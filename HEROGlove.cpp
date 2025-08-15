@@ -31,7 +31,7 @@ TO DO
 
 // Constructor
 HEROGlove::HEROGlove()
-  : fingerposition(SETUP), timeoutend(1000), timeout(false)
+  : fingerposition(SETUP), timeoutend(1000), timeout(false), lockButton(2)
 {
       
 }
@@ -42,8 +42,9 @@ void HEROGlove::begin(int timeoutwindow, int flexpin, int extpin) {
   statusLED.begin();                      // Begin status LED
   IMU.begin();                            // Begin IMU
   ina219.begin();                         // Begin INA219 current sensor
-  flexServo.begin(flexpin, 50, 10, 5);  // Begin flexServo with PID
+  flexServo.begin(flexpin, 10, 7, 7);     // Begin flexServo with PID
   extendServo.begin(extpin, 183, 51, 45); // Begin extendServo with PID
+  lockButton.begin();                     // Begin lockButton
   setupfilters();                         // Begin filters and zero them
   setWindow(timeoutwindow);               // Set Shake debounce window
   timeoutsize(getWindow());               // Shake debounce window
@@ -55,8 +56,8 @@ void HEROGlove::begin(int timeoutwindow, int flexpin, int extpin) {
 void HEROGlove::setupfilters(){
   currenttare = 0.0;
   fsrtare =  fsrFilter.fsrtare(A7); // A7 is the pin used for the HERO Glove Insight
-  Serial.println(fsrtare);
-  Serial.println(currenttare);
+  Serial1.println(fsrtare);
+  Serial1.println(currenttare);
 }
 
 // Checking for motion
@@ -122,12 +123,18 @@ void HEROGlove::movemotors(int fingerposition){
 
 // Handles moving the motors and checking for motion etc.
 void HEROGlove::cyclemode(){
-  // PUT FUNCTION FOR CHECKING FOR LOCK IN HERE
-  if(checkmotion() == true){
+  if(lockButton.isLocked() == true){
+    statusLED.setStatus(LOCK);
+    return;
+  }
+  if(checkmotion()){
     currentmode = (currentmode + 1) % 5;  // Cycle finger modes
     timeoutsize(getWindow());             // Reset timeout
     setFingerPosition(currentmode);       // Update device mode
     modetime = 0.0;                       // Reset mode time
+
+    // Only to be used when collecting data with CV
+    cvsetpoint();
   }
   movemotors(getFingerPosition());// Move motors based on mode
 }
@@ -178,13 +185,13 @@ void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
   flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling
   double actualforce = fsrforce(pin); // Filtered value as input
   flexServo.update(actualforce);      // Control moves
-  setSetpoint(0, 7);         // Get setpoint from CV and update setpoint for flexServo
+  setSetpoint(0, objectInt);         // Get setpoint from CV and update setpoint for flexServo
 
   // Print data for collection
-  Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
-  Serial.print(flexServo.geterror()); Serial.print(",");        // Print flex servo error
-  Serial.print(actualforce); Serial.print(",");                 // Print filtered fsr value
-  Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
+  Serial1.print(flexServo.getcontrolmove()); Serial1.print(",");  // Print flex servo position
+  Serial1.print(flexServo.geterror()); Serial1.print(",");        // Print flex servo error
+  Serial1.print(actualforce); Serial1.print(",");                 // Print filtered fsr value
+  Serial1.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
 }
 
 // Controlled current function

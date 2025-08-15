@@ -1,5 +1,6 @@
 #include "KalmanFilter.h"
 
+// Constructor
 KalmanFilter::KalmanFilter(float processNoise, float measurementNoise, float estimatedError)
   : kalmanfilter(processNoise, measurementNoise, estimatedError)
 {

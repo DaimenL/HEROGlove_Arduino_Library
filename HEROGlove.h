@@ -11,7 +11,7 @@
 #include "StatusLED.h"
 #include "KalmanFilter.h"
 #include "ServoMotor.h"
-// #include "Button.h"
+#include "Button.h"
 
 class HEROGlove {
 public:
@@ -73,7 +73,7 @@ public:
 private:
     // Object/attributes
     StatusLED statusLED;
-    // Button lockButton;
+    Button lockButton;
     KalmanFilter fsrFilter;
     KalmanFilter currentFilter;
     ServoMotor extendServo;
@@ -89,6 +89,8 @@ private:
     // int position = 1000;         // Position to be incremented until contact with object is made
     // bool contact;                // State to track if contact is made (start with 'false')
     double fsrtare, currenttare; // Tare values used to zero sensors
+
+    double Webcamserial_setpoint;
 };
 
 #endif // HEROGlove_H

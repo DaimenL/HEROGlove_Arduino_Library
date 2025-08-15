@@ -1,5 +1,6 @@
 #include "PIDController.h"
 
+// Constructor
 PIDController::PIDController(double kp, double ki, double kd, double minOut, double maxOut)
     : input(0), output(0), setpoint(0), kp(0), ki(0), kd(0),
       pid(&input, &output, &setpoint, kp, ki, kd, DIRECT)
