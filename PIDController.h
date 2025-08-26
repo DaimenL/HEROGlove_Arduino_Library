@@ -21,6 +21,8 @@ public:
     double getoutput() const;
     double geterror() const;
 
+    // Setters
+    void setcompute(int value);
 private:
     double error;
     double input, output, setpoint;

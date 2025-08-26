@@ -38,6 +38,7 @@ void ServoMotor::setgains(double kp, double ki, double kd){
 void ServoMotor::setoutputlimits(int min, int max){
     pid.setOutputLimits(min, max);
 }
+
 // Getters
 int ServoMotor::getcontrolmove() const{ return pwm; }
 double ServoMotor::getsetpoint() const{ return pid.getsetpoint(); }
@@ -46,4 +47,9 @@ double ServoMotor::geterror() const{ return pid.geterror(); }
 int ServoMotor::getmax(int position) { 
     if(position == 0){ return maxretract; }
     else if(position == 1){ return maxextend; }
+}
+
+// Setters
+void ServoMotor::setcompute(int value){
+    pid.setcompute(value);
 }

@@ -92,7 +92,7 @@ def start_ReadandWrite(logger_queue, plotter_queue):
     arduino_thread.start()
     threads.append(arduino_thread)
 
-    # dynamo_thread = threading.Thread(target=read_dynamometer, args=(data_queue, stop_flag))
+    # dynamometer_thread = threading.Thread(target=read_dynamometer, args=(logger_queue, plotter_queue, stop_flag))
     # dynamometer_thread.start()
     # threads.append(dynamometer_thread)
 

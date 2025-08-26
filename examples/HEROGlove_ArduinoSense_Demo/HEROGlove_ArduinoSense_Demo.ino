@@ -12,7 +12,7 @@ unsigned long previousMillis = 0;
 void setup(){
   Serial.begin(115200);
   Serial1.begin(115200);
-  HEROglove.begin(shakedebounce, A0, A1); // Start up all objects nested in HEROGlove object
+  HEROglove.begin(shakedebounce, A1, A0); // Start up all objects nested in HEROGlove object
 }
 
 void loop(){

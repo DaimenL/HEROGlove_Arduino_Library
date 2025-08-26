@@ -21,7 +21,6 @@ double KalmanFilter::fsrtare(int pin){
     tarevalue += analogRead(pin); // Read FSR value
     delay(100);
   }
-  
   tarevalue /= numsamples;
   return tarevalue; // Return value to tare (average of readings)
 }

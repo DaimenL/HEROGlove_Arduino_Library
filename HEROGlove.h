@@ -18,18 +18,19 @@ public:
     HEROGlove(); // Our constructor
 
     // Member variables - Status
-    static const int RELAX = 0;    // Relax mode (White)
-    static const int EXTEND = 1;   // Extend mode (Yellow)
-    static const int CONTROL = 2;  // Control mode (Blue)
-    static const int FLEX = 3;     // Flex mode (Green)
-    static const int OVERLOAD = 4; // Overload mode (Cyan)
-    static const int SETUP = 5;    // Setup mode (Magenta)
+    static const int RELAX = 0;         // Relax mode (White)
+    static const int EXTEND = 1;        // Extend mode (Yellow)
+    static const int CONTROL = 2;       // Control mode (Blue)
+    static const int FLEX = 3;          // Flex mode (Green)
+    static const int COLLABORATION = 4; // Overload mode (Cyan)
+    static const int SETUP = 5;         // Setup mode (Magenta)
     static const int empty3 = 6;
-    static const int LOCK = 7;     // Locked mode (Red)
+    static const int LOCK = 7;          // Locked mode (Red)
 
     // Setup functions
     void begin(int timeoutwindow, int flexpin, int extpin);
     void setupfilters();
+    double setupmaxgrip();
 
     // Motor cycling function
     bool checkmotion();
@@ -41,10 +42,11 @@ public:
     // Control functions
     double fsrforce(int index);
     double currenttomotorforce();
+    double movingaverage(double newsample);
     double cvsetpoint();
     void controlledgrip(int pin, double kp, double ki, double kd);
     void controlledcurrent(int pin, double kp, double ki, double kd, double difficultymodifier);
-    void collaboration(int pin, double kp, double ki, double kd);
+    void collaboration(int pin, double kp, double ki, double kd, double responsemodifier);
 
     // Getters (Get the values)
     int getFingerPosition() const;
@@ -66,8 +68,7 @@ public:
     int objectInt;
 
     // Diagnostic code functions
-    double fsr_diagnostic(int pin);
-    double calibrationcollection();
+    double calibrationcollection(int i);
 
 private:
     // Object/attributes
@@ -89,7 +90,21 @@ private:
     // bool contact;                // State to track if contact is made (start with 'false')
     double fsrtare, currenttare; // Tare values used to zero sensors
 
-    double Webcamserial_setpoint;
+    // Collaboration mode variables
+    double maxvolgrip;           // Maximum voluntary grip used to compare against actual grip in collab. mode
+    double currentvolgrip;       // Current voluntary grip used to calculate gain modifier in collab. mode
+    double newgrip;              // Most recent grip reading
+    double gainmodifier;         // Modify the gains from user effort using this value
+    bool firstloop = true;       // Used to check if this is the first time entering a loop
+    unsigned long userdelay = 0; // Timer used to track how long user is doing their voluntary grip for
+
+    // Moving average variables
+    const int buffersize = 20;
+    double readings[20];
+    int indexMA = 0;
+    double sum = 0;
+    double avg = 0;
+
 };
 
 #endif // HEROGlove_H

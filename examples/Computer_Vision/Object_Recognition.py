@@ -35,9 +35,9 @@ print(f"output_layers: {output_layers}")
 classes = open(coco_path).read().strip().split("\n") # Load in the classes
 
 # Initialize camera
-cap = cv2.VideoCapture(1)
+cap = cv2.VideoCapture(0)
 
-frame_skip = 10  # Number of frames to skip
+frame_skip = 1  # Number of frames to skip
 frame_count = 0
 last_class_sent = "" # Keep track of previous class detected
 

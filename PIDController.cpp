@@ -36,3 +36,9 @@ double PIDController::getsetpoint() const{ return setpoint; }
 double PIDController::getinput() const{ return input; }
 double PIDController::getoutput() const{ return output; }
 double PIDController::geterror() const{ return error; }
+
+// Setters
+void PIDController::setcompute(int value){
+    // The idea is to reset the error and I term and output to initial conditions between mode changes
+    pid.REsetcontroller(value);
+}

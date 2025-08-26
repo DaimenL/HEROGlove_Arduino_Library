@@ -12,7 +12,7 @@ colour6 = '#5B6770' # Dark Grey used for control move
 colour7 = '#00283C' # Spirit Navy used for X
 
 class MainWindow(QtWidgets.QMainWindow):
-    def __init__(self, plotter_queue):
+    def __init__(self, plotter_queue, Y_LABEL):
         super().__init__()
         self.plotter_queue = plotter_queue
 
@@ -24,7 +24,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # Customization options
         self.plot_widget.setBackground("w")                 # White background
         self.plot_widget.setTitle()                         # No title needed
-        self.plot_widget.setLabel("left", 'Grip Force (N)') # Y axis
+        self.plot_widget.setLabel("left", Y_LABEL) # Y axis
         self.plot_widget.setLabel("bottom", 'Time (S)')     # X axis
         self.plot_widget.setXRange(0, 500)                  # 500 datapoints at a time (about 500 seconds)
         self.plot_widget.setYRange(-1, 16)                  # -1 to 16 Newtons max

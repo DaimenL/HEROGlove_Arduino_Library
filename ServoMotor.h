@@ -23,8 +23,10 @@ public:
     int getcontrolmove() const;
     double getsetpoint() const;
     double geterror() const;
-    
     int getmax(int position);
+
+    // Setters
+    void setcompute(int value);
 
 private:
     Servo servo;
