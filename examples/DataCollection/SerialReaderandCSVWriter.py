@@ -11,7 +11,7 @@ import csv
 from gdx import gdx
 
 desired_name = filedialog.asksaveasfilename(title="Save CSV file as..", defaultextension=".csv", filetypes=[("CSV Files", "*.csv")])
-samplerate = 10  # 'This sample rate must be as close to the Arduino sample rate as possible for the data to be comparable
+samplerate = 10  # This sample rate must be as close to the Arduino sample rate as possible for the data to be comparable
 
 # Arduino Reader Thread
 def read_arduino(port, baudrate, logger_queue, plotter_queue, stop_flag):

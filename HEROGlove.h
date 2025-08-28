@@ -24,13 +24,13 @@ public:
     static const int FLEX = 3;          // Flex mode (Green)
     static const int COLLABORATION = 4; // Overload mode (Cyan)
     static const int SETUP = 5;         // Setup mode (Magenta)
-    static const int empty3 = 6;
+    static const int MVCCOLLECT = 6;    // Collect MVC mode (No Light)
     static const int LOCK = 7;          // Locked mode (Red)
 
     // Setup functions
     void begin(int timeoutwindow, int flexpin, int extpin);
     void setupfilters();
-    double setupmaxgrip();
+    double setupMVC();
 
     // Motor cycling function
     bool checkmotion();
@@ -46,7 +46,8 @@ public:
     double cvsetpoint();
     void controlledgrip(int pin, double kp, double ki, double kd);
     void controlledcurrent(int pin, double kp, double ki, double kd, double difficultymodifier);
-    void collaboration(int pin, double kp, double ki, double kd, double responsemodifier);
+    void staticcollaboration(int pin, double kp, double ki, double kd, double gainmodifier);
+    void dynamiccollaboration(int pin, double kp, double ki, double kd);
 
     // Getters (Get the values)
     int getFingerPosition() const;

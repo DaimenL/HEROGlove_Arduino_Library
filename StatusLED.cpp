@@ -8,7 +8,7 @@ const int StatusLED::LED_COLOURS[8][3] = {
     {HIGH, LOW, HIGH},  // 3: Flex (Green)
     {HIGH, LOW, LOW},   // 4: Overload (Cyan)
     {LOW, HIGH, LOW},   // 5: Setup (Magenta)
-    {HIGH, HIGH, HIGH}, // 6: Off (?)
+    {HIGH, HIGH, HIGH}, // 6: MVC Collect (Off)
     {LOW, HIGH, HIGH}   // 7: Lock (Red)
 };
 

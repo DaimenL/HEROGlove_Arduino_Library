@@ -40,7 +40,7 @@ HEROGlove::HEROGlove()
 void HEROGlove::begin(int timeoutwindow, int flexpin, int extpin) {
   flexServo.begin(flexpin, 10, 7, 7);     // Begin flexServo with PID
   extendServo.begin(extpin, 183, 51, 45); // Begin extendServo with PID
-  setFingerPosition(SETUP);               // Set finger position to SETUP mode
+  movemotors(SETUP);                      // Set finger position to SETUP mode and move motors to RELAX state
   statusLED.begin();                      // Begin status LED
   IMU.begin();                            // Begin IMU
   ina219.begin();                         // Begin INA219 current sensor
@@ -49,8 +49,7 @@ void HEROGlove::begin(int timeoutwindow, int flexpin, int extpin) {
   setWindow(timeoutwindow);               // Set Shake debounce window
   timeoutsize(getWindow());               // Shake debounce window
   analogReadResolution(12);               // Increase resolution of the ADC from the standard 10 bits
-  setFingerPosition(RELAX);               // Set finger position to RELAX mode
-  setupmaxgrip();                         // Collect maximum voluntary grip force of user
+  setupMVC();                             // Collect user's MVC
 }
 
 // Setting up filters
@@ -75,15 +74,18 @@ void HEROGlove::setupfilters(){
 }
 
 // Get max voluntary grip of the wearer
-double HEROGlove::setupmaxgrip(){
+double HEROGlove::setupMVC(){
+  setFingerPosition(MVCCOLLECT); // Set finger position to MVCCOLLECT mode
+  
   maxvolgrip = 0;
   for(int i = 0; i < 10; i++){
-  maxvolgrip += fsrforce(A7); // Read FSR value
+    maxvolgrip += fsrforce(A7); // Read FSR value
   }
-  maxvolgrip /= 10; // Avergae the readings
-  maxvolgrip = 3;   // Use this just for testing while I figure out how to get the timing or indicator working
-  Serial.println(maxvolgrip);
-  return maxvolgrip; // Return maximum voluntary grip force
+  maxvolgrip /= 10;           // Average the readings
+  maxvolgrip = 3;             // Use this just for testing while I figure out how to get the timing or indicator working
+  Serial.println(maxvolgrip); // Print MVC value
+  setFingerPosition(RELAX);   // Set finger position to RELAX mode
+  return maxvolgrip;          // Return maximum voluntary grip force
   }
 
 // Checking for motion
@@ -130,8 +132,8 @@ void HEROGlove::movemotors(int fingerposition){
     extendServo.writeMicroseconds(extendServo.getmax(1));
   }
   else if(fingerposition == CONTROL){
-    modetime += 0.01; // Increment the time in current mode by 200 ms (~ loop time)
-    controlledgrip(A7, 10, 7, 7); // find a way to automatically select the pins for the this function or call it in the constructor
+    modetime += 0.01; // Increment the time in current mode by 10 ms (~ loop time)
+    //controlledgrip(A7, 10, 7, 7); // find a way to automatically select the pins for the this function or call it in the constructor
     //controlledcurrent(A7, 2.1, 3.5, 1.2, 80);
   }
   else if(fingerposition == FLEX){
@@ -162,6 +164,10 @@ void HEROGlove::movemotors(int fingerposition){
   else if(fingerposition == SETUP){
     flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
     extendServo.writeMicroseconds(extendServo.getmax(0));   
+  }
+  else if(fingerposition == MVCCOLLECT){
+    flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
+    extendServo.writeMicroseconds(extendServo.getmax(0));
   }
   setFingerPosition(fingerposition); // Set finger position
 }
@@ -213,6 +219,7 @@ double HEROGlove::currenttomotorforce(){
   return(motorforce);
 }
 
+// Moving average filter to smooth out noisy data
 double HEROGlove::movingaverage(double newsample){
   sum -= readings[indexMA];
   readings[indexMA] = newsample;
@@ -261,7 +268,7 @@ void HEROGlove::controlledcurrent(int pin, double kp, double ki, double kd, doub
   double actualforce = fsrforce(pin);                   // Filtered value as global control system input?
   double motorforce = currenttomotorforce();            // Filtered value as flexServo input
   flexServo.update(motorforce);                         // Control moves
-  setSetpoint(0, 7 * difficulty);                       // Setpoint is force from current->motorforce
+  setSetpoint(3, 7 * difficulty);                       // Setpoint is force from current->motorforce
 
   // Print data for collection
   Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo position
@@ -271,8 +278,39 @@ void HEROGlove::controlledcurrent(int pin, double kp, double ki, double kd, doub
   Serial.println(flexServo.getsetpoint()); //Serial.print(","); // Print setpoint value
 }
 
-// Collaboration function
-void HEROGlove::collaboration(int pin, double kp, double ki, double kd, double responsemodifier){
+// Static Collaboration function
+void HEROGlove::staticcollaboration(int pin, double kp, double ki, double kd, double gainmodifier){
+  extendServo.writeMicroseconds(extendServo.getmax(0)); // Extension servo always in max retraction for control modes
+  
+  double actualforce = fsrforce(pin);         // Filtered value as global control system input
+  double motorforce = currenttomotorforce();  // Filtered value for force from motor
+ 
+  // Modify the gains based on the gainmodifier calculated before control loop starts
+  if(gainmodifier > 1.00){
+    gainmodifier = 1.00;
+  }
+  else if(gainmodifier < 0.00){
+    gainmodifier = 0.00;
+  }
+  double kp_mod = kp * gainmodifier; 
+  double ki_mod = ki * gainmodifier; 
+  double kd_mod = kd * gainmodifier; 
+  
+  flexServo.setgains(kp_mod, ki_mod, kd_mod); // Reset gains from cycling
+  setSetpoint(0, 7);                          // Setpoint is for total system (user and robot)
+  flexServo.update(actualforce);              // Control moves
+
+  // Print data for collection
+  Serial.print(flexServo.getcontrolmove()); Serial.print(","); // Print flex servo commanded position
+  Serial.print(flexServo.geterror()); Serial.print(",");       // Print flex servo error
+  Serial.print(actualforce); Serial.print(",");                // Print filtered fsr value
+  Serial.print(motorforce); Serial.print(",");                 // Print filtered estimated motor force
+  Serial.print(flexServo.getsetpoint()); Serial.print(",");    // Print setpoint value
+  Serial.println(gainmodifier);                                // Print gain modifier
+}
+
+// Dynamic Collaboration function
+void HEROGlove::dynamiccollaboration(int pin, double kp, double ki, double kd){
   extendServo.writeMicroseconds(extendServo.getmax(0)); // Extension servo always in max retraction for control modes
   
   double actualforce = fsrforce(pin);         // Filtered value as global control system input
@@ -280,23 +318,29 @@ void HEROGlove::collaboration(int pin, double kp, double ki, double kd, double r
   currentvolgrip = actualforce - motorforce;  // Find the current voluntary grip of the user
 
   // Calculate the new PID constants for varying system response behaviour
-  responsemodifier = currentvolgrip / maxvolgrip;
-  double kp_mod = kp * responsemodifier; 
-  double ki_mod = ki * responsemodifier; 
-  double kd_mod = kd * responsemodifier; 
+  gainmodifier = currentvolgrip / maxvolgrip;
+  if(gainmodifier > 1.00){
+    gainmodifier = 1.00;
+  }
+  else if(gainmodifier < 0.00){
+    gainmodifier = 0.00;
+  }
+  double kp_mod = kp * gainmodifier; 
+  double ki_mod = ki * gainmodifier; 
+  double kd_mod = kd * gainmodifier; 
   
   flexServo.setgains(kp_mod, ki_mod, kd_mod); // Reset gains from cycling
   setSetpoint(0, 7);                          // Setpoint is force from current->motorforce
   flexServo.update(actualforce);              // Control moves
 
   // Print data for collection
-  Serial.print(flexServo.getcontrolmove()); Serial.print(",");  // Print flex servo commanded position
-  Serial.print(flexServo.geterror()); Serial.print(",");        // Print flex servo error
-  Serial.print(actualforce); Serial.print(",");                 // Print filtered fsr value
-  Serial.print(motorforce); Serial.print(",");                  // Print filtered estimated motor force
-  Serial.print(currentvolgrip); Serial.print(",");              // Print current voluntary grip of the user
-  Serial.print(flexServo.getsetpoint()); Serial.print(",");     // Print setpoint value
-  Serial.println(responsemodifier);                             // Print response modifier
+  Serial.print(flexServo.getcontrolmove()); Serial.print(","); // Print flex servo commanded position
+  Serial.print(flexServo.geterror()); Serial.print(",");       // Print flex servo error
+  Serial.print(actualforce); Serial.print(",");                // Print filtered fsr value
+  Serial.print(motorforce); Serial.print(",");                 // Print filtered estimated motor force
+  Serial.print(currentvolgrip); Serial.print(",");             // Print current voluntary grip of the user
+  Serial.print(flexServo.getsetpoint()); Serial.print(",");    // Print setpoint value
+  Serial.println(gainmodifier);                                // Print response modifier
 }
 
 // Setters
@@ -332,13 +376,13 @@ double HEROGlove::setSetpoint(int input, double manualsetpoint){
     newSetpoint = 3 * sin(2 * PI * 0.02 * X) + 3; // Sine Input
   }
   else if(input == 3){
-    if(X < 1){
+    if(X < 15){
       newSetpoint = X/10;
     }
-    else if(X < 4){
+    else if(X < 30){
       newSetpoint = 4;
     }
-    else if(X < 8){
+    else if(X < 45){
       newSetpoint =X/5;
     }
   }
@@ -357,6 +401,4 @@ double HEROGlove::getSetpoint() const {return flexServo.getsetpoint(); }
 // Calibration Function
 double HEROGlove::calibrationcollection(int i){
   flexServo.writeMicroseconds(i);
-  double reading = currenttomotorforce();
-  return(reading);
 }
