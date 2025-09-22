@@ -3,7 +3,6 @@
 /*
 Next steps and imporovements
   Code
-    Add button functionality to  library
     Setup CV stuff to library
     Get proper control of BOTH actuators (consider MISO System) (Might not need to. Switching to one actuator)
       Only downside is you can't control the stiffness of the fingers if you use one actutator for both flexion and extension
@@ -11,22 +10,15 @@ Next steps and imporovements
     Depth camera to predict object based on proximity
     Try to collect IMU data consistently to send along to be analyzed be ML to classify fatigue
     Investigate slippage vs assigning a setpoint for each object
+    Make the collaboration modes have functions which will do the calculation of the modifiers (its a bit messy right now)
   Mech and Elec
-    Driver for linear actuators for PCB V3
+    Driver for linear actuators for PCB V3?
     Include current sensor in PCB V3
     Multiple FSR to check each other?
   User
-    Improve lights to track when lock is on/off and produce previous state  
     Include a screen on V2 or V3 of the PCB for debugging/ user communication (Daniel is looking into this)
   Control
-    Anti windup
-      If difference in control moves is greater than a certain amount, only send X amount instead
-    every time the glove is put on, sensor changes positions, not a rigid system, you can't get perfect gains on this system
 CURRENTLY:
-  Robot vs Human effort is not working as expected.
-
-TO DO
-
 */
 
 // Constructor
@@ -82,7 +74,7 @@ double HEROGlove::setupMVC(){
     maxvolgrip += fsrforce(A7); // Read FSR value
   }
   maxvolgrip /= 10;           // Average the readings
-  maxvolgrip = 3;             // Use this just for testing while I figure out how to get the timing or indicator working
+  maxvolgrip = 7;             // Use this just for testing while I figure out how to get the timing or indicator working
   Serial.println(maxvolgrip); // Print MVC value
   setFingerPosition(RELAX);   // Set finger position to RELAX mode
   return maxvolgrip;          // Return maximum voluntary grip force
@@ -133,7 +125,7 @@ void HEROGlove::movemotors(int fingerposition){
   }
   else if(fingerposition == CONTROL){
     modetime += 0.01; // Increment the time in current mode by 10 ms (~ loop time)
-    //controlledgrip(A7, 10, 7, 7); // find a way to automatically select the pins for the this function or call it in the constructor
+    controlledgrip(A7, 10, 7, 7); // find a way to automatically select the pins for the this function or call it in the constructor
     //controlledcurrent(A7, 2.1, 3.5, 1.2, 80);
   }
   else if(fingerposition == FLEX){
@@ -142,24 +134,25 @@ void HEROGlove::movemotors(int fingerposition){
   }
   else if(fingerposition == COLLABORATION){
     // Collect gainmodifier for first loop only (after first loop it will consider robot too, we don't want that)
-    if(firstloop == true){
-      unsigned long prevtime = millis();
+    // if(firstloop == true){
+    //   unsigned long prevtime = millis();
 
-      // Let user grasp as much as they want for 5 seconds, max is the amount used for modifier
-      while(userdelay < 5000){
-        currentvolgrip = fsrforce(A7);
-        if(newgrip > currentvolgrip){ 
-          currentvolgrip = newgrip;
-        }
-        userdelay = millis() - prevtime;
-      }
-      gainmodifier = currentvolgrip / maxvolgrip; // Get the modifier as a percent
-      firstloop = false;
-      if(gainmodifier > 1){
-        gainmodifier = 1;
-      }
-    } 
-    collaboration(A7, 10, 7, 7, gainmodifier); 
+    //   // Let user grasp as much as they want for 5 seconds, max is the amount used for modifier
+    //   while(userdelay < 5000){
+    //     currentvolgrip = fsrforce(A7);
+    //     if(newgrip > currentvolgrip){ 
+    //       currentvolgrip = newgrip;
+    //     }
+    //     userdelay = millis() - prevtime;
+    //   }
+    //   gainmodifier = currentvolgrip / maxvolgrip; // Get the modifier as a percent
+    //   firstloop = false;
+    //   if(gainmodifier > 1){
+    //     gainmodifier = 1;
+    //   }
+    // } 
+    // staticcollaboration(A7, 10, 7, 7, gainmodifier); 
+    dynamiccollaboration(A7, 10, 7, 7);
   }
   else if(fingerposition == SETUP){
     flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
@@ -207,9 +200,9 @@ double HEROGlove::fsrforce(int pin){
 
 // Current reading and motor force conversion function (NEEDS WORK)
 double HEROGlove::currenttomotorforce(){
-  float currentreading = ina219.getCurrent_mA(); // Raw sensor reading
-  float estimate = currentFilter.updateestimate(currentreading);      // Filter current sensor reading using Kalman filter 
-  float average = movingaverage(estimate);                                  // Filter again using moving average
+  float currentreading = ina219.getCurrent_mA();                 // Raw sensor reading
+  float estimate = currentFilter.updateestimate(currentreading); // Filter current sensor reading using Kalman filter 
+  float average = movingaverage(estimate);                       // Filter again using moving average
   float motorforce = 0.014721*average - 0.857643; // Linear fit based on trials and MATLAB (fits current to force)
 
   // Print data
@@ -400,5 +393,16 @@ double HEROGlove::getSetpoint() const {return flexServo.getsetpoint(); }
 
 // Calibration Function
 double HEROGlove::calibrationcollection(int i){
-  flexServo.writeMicroseconds(i);
+  for(int j = 1000; j < i; j++){
+    flexServo.writeMicroseconds(j);  
+    float currentreading = ina219.getCurrent_mA();                 // Raw sensor reading
+    float estimate = currentFilter.updateestimate(currentreading); // Filter current sensor reading using Kalman filter 
+    float average = movingaverage(estimate);                       // Filter again using moving average
+    float motorforce = 0.014721*average - 0.857643;                // Linear fit based on trials and MATLAB (fits current to force)
+
+    // Print data
+    Serial.print(currentreading, 4); Serial.print(","); // Print with 4 point precision
+    Serial.print(estimate); Serial.print(",");
+    Serial.println(motorforce);
+  } 
 }

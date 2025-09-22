@@ -37,7 +37,7 @@ class MainWindow(QtWidgets.QMainWindow):
         
         # Lines to plot
         self.fsr_line = self.plot_widget.plot([], [], pen=fsr_pen, name="Grip Force")
-        self.setpoint_line = self.plot_widget.plot([], [], pen=setpoint_pen, name="Setpoint")
+        self.setpoint_line = self.plot_widget.plot([], [], pen=setpoint_pen, name="User Force")
 
         self.timer = QtCore.QTimer()
         self.timer.timeout.connect(self.update_plot)
@@ -51,7 +51,7 @@ class MainWindow(QtWidgets.QMainWindow):
             numbers = data_str.split(',')  # Split by commas
             try:
                 y1_val = float(numbers[2])
-                y2_val = float(numbers[3])
+                y2_val = float(numbers[4])
             except (ValueError, TypeError):
                 y1_val = float('nan')
                 y2_val = float('nan')
