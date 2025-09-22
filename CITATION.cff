@@ -1,0 +1,8 @@
+@software{HEROInsightLibDaimen,
+  author = {Landori-Hoffmann, Daimen},
+  month = {09},
+  title = {{HERO Glove Insight Library}},
+  url = {https://github.com/DaimenL/HEROGlove_Arduino_Library},
+  version = {1.0.0},
+  year = {2025}
+}
