@@ -4,7 +4,9 @@
 #include "Arduino.h"
 #include "SimpleKalmanFilter.h"
 
-class KalmanFilter{
+class KalmanFilter
+{
+    
 public:
     KalmanFilter(float processNoise = 2.0, float measurementNoise = 0.1, float estimatedError = 1.0); // Constructor
 

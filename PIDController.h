@@ -7,7 +7,7 @@ class PIDController
 {
 
 public:
-    PIDController(double kp, double ki, double kd, double minOut, double maxOut);
+    PIDController(double kp, double ki, double kd, double minOut, double maxOut); // Constructor
     
     // Functions
     void setTunings(double kp, double ki, double kd);

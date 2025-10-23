@@ -8,6 +8,7 @@ Next steps and imporovements
       Only downside is you can't control the stiffness of the fingers if you use one actutator for both flexion and extension
     Do proper gain scheduling for control system
     Depth camera to predict object based on proximity
+    More information on the object (size, material, predict pose before reaching object etc.)
     Try to collect IMU data consistently to send along to be analyzed be ML to classify fatigue
     Investigate slippage vs assigning a setpoint for each object
     Make the collaboration modes have functions which will do the calculation of the modifiers (its a bit messy right now)
@@ -15,10 +16,14 @@ Next steps and imporovements
     Driver for linear actuators for PCB V3?
     Include current sensor in PCB V3
     Multiple FSR to check each other?
+    Add SD Card Reader for clinical studies
   User
     Include a screen on V2 or V3 of the PCB for debugging/ user communication (Daniel is looking into this)
+    Add in a second button to bring to relax without needed to restart the glove
+    A method to control the force setpoint without needing to reflash code
   Control
 CURRENTLY:
+  Adding SD card reader functionality
 */
 
 // Constructor
@@ -35,13 +40,14 @@ void HEROGlove::begin(int timeoutwindow, int flexpin, int extpin) {
   movemotors(SETUP);                      // Set finger position to SETUP mode and move motors to RELAX state
   statusLED.begin();                      // Begin status LED
   IMU.begin();                            // Begin IMU
-  ina219.begin();                         // Begin INA219 current sensor
+  //ina219.begin();                         // Begin INA219 current sensor
   lockButton.begin();                     // Begin lockButton
-  setupfilters();                         // Begin filters and zero them
+  //setupfilters();                         // Begin filters and zero them
   setWindow(timeoutwindow);               // Set Shake debounce window
   timeoutsize(getWindow());               // Shake debounce window
   analogReadResolution(12);               // Increase resolution of the ADC from the standard 10 bits
-  setupMVC();                             // Collect user's MVC
+  //setupMVC();                             // Collect user's MVC
+  // Begin SD Card reader
 }
 
 // Setting up filters
@@ -123,20 +129,19 @@ void HEROGlove::movemotors(int fingerposition){
     flexServo.writeMicroseconds(flexServo.getmax(0));        // Extend fingers
     extendServo.writeMicroseconds(extendServo.getmax(1));
   }
-  else if(fingerposition == CONTROL){
-    modetime += 0.01; // Increment the time in current mode by 10 ms (~ loop time)
-    controlledgrip(A7, 10, 7, 7); // find a way to automatically select the pins for the this function or call it in the constructor
-    //controlledcurrent(A7, 2.1, 3.5, 1.2, 80);
-  }
+  // else if(fingerposition == CONTROL){
+  //   modetime += 0.01; // Increment the time in current mode by 10 ms (~ loop time)
+  //   controlledgrip(A7, 10, 7, 7); // find a way to automatically select the pins for the this function or call it in the constructor
+  //   //controlledcurrent(A7, 2.1, 3.5, 1.2, 80);
+  // }
   else if(fingerposition == FLEX){
     flexServo.writeMicroseconds(flexServo.getmax(1));        // Flex fingers
     extendServo.writeMicroseconds(extendServo.getmax(0));
   }
-  else if(fingerposition == COLLABORATION){
+  //else if(fingerposition == COLLABORATION){
     // Collect gainmodifier for first loop only (after first loop it will consider robot too, we don't want that)
     // if(firstloop == true){
     //   unsigned long prevtime = millis();
-
     //   // Let user grasp as much as they want for 5 seconds, max is the amount used for modifier
     //   while(userdelay < 5000){
     //     currentvolgrip = fsrforce(A7);
@@ -152,16 +157,16 @@ void HEROGlove::movemotors(int fingerposition){
     //   }
     // } 
     // staticcollaboration(A7, 10, 7, 7, gainmodifier); 
-    dynamiccollaboration(A7, 10, 7, 7);
-  }
+    //dynamiccollaboration(A7, 10, 7, 7);
+  //}
   else if(fingerposition == SETUP){
     flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
     extendServo.writeMicroseconds(extendServo.getmax(0));   
   }
-  else if(fingerposition == MVCCOLLECT){
-    flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
-    extendServo.writeMicroseconds(extendServo.getmax(0));
-  }
+  //else if(fingerposition == MVCCOLLECT){
+//     flexServo.writeMicroseconds(flexServo.getmax(0));        // Relax fingers
+//     extendServo.writeMicroseconds(extendServo.getmax(0));
+//   }
   setFingerPosition(fingerposition); // Set finger position
 }
 
@@ -243,7 +248,7 @@ void HEROGlove::controlledgrip(int pin, double kp, double ki, double kd){
   flexServo.setgains(kp, ki, kd);                       // Reset gains from cycling
   double actualforce = fsrforce(pin); // Filtered value as input
   flexServo.update(actualforce);      // Control moves
-  setSetpoint(0, 7);                 // Get setpoint from CV and update setpoint for flexServo
+  setSetpoint(0, 3);                 // Get setpoint from CV and update setpoint for flexServo
   //double motorforce = currenttomotorforce();
 
   // Print data for collection

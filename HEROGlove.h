@@ -12,6 +12,7 @@
 #include "KalmanFilter.h"
 #include "ServoMotor.h"
 #include "Button.h"
+#include "SDreader.h"
 
 class HEROGlove {
 public:

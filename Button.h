@@ -3,7 +3,9 @@
 
 #include "Arduino.h"
 
-class Button{
+class Button
+{
+    
 public:
     Button(uint8_t pin); // Constructor
 
