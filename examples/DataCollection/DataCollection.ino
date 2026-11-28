@@ -10,7 +10,7 @@ void setup(){
   Serial.begin(115200);
   Serial1.begin(115200);
   HEROglove.begin(shakedebounce, A1, A0); // Start up all objects nested in HEROGlove object
-  HEROglove.calibrationcollection(1000);
+  //HEROglove.calibrationcollection(1000);
   delay(5000);
 }
 
@@ -21,6 +21,6 @@ void loop(){
 
     // Whatever function for data collection, just uncomment it:
       //HEROglove.cyclemode(); // General Cycling and testing controls
-      HEROglove.calibrationcollection(2000);
+      HEROglove.controlledcurrent(2000);
   }
 }

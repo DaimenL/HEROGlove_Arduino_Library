@@ -125,8 +125,8 @@ void HEROGlove::movemotors(int fingerposition){
   }
   else if(fingerposition == CONTROL){
     modetime += 0.01; // Increment the time in current mode by 10 ms (~ loop time)
-    controlledgrip(A7, 10, 7, 7); // find a way to automatically select the pins for the this function or call it in the constructor
-    //controlledcurrent(A7, 2.1, 3.5, 1.2, 80);
+    //controlledgrip(A7, 10, 7, 7); // find a way to automatically select the pins for the this function or call it in the constructor
+    controlledcurrent(A7, 10, 7, 7, 100); // 2.1, 3.5, 1.2, 80
   }
   else if(fingerposition == FLEX){
     flexServo.writeMicroseconds(flexServo.getmax(1));        // Flex fingers
